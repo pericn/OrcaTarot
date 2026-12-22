@@ -18,7 +18,7 @@ shasum -a 256 -c SHA256SUMS
 
 | 发布日期与时区 | 源码 commit | index.html SHA-256 | manifest.json SHA-256 | 线上地址 | 发布包/Release | 验证结果 |
 |---|---|---|---|---|---|---|
-| 2026-12-22 23:16 CST | c5389c7561a25c906a38553db880050a73236360 | b7d2bbfd88c958345842f8c2bdce8fdb2173b82aa7a6392f2d5c4de8b7eb4ca6 | d01bb317ee8547a95fb8f53c0463afe5295a1f9f0e6698154a566ea7aa51132a | https://orca-tarot.app.workbuddy.host/?sharecode=KGGZNECAO2 | v0.18.0-c5389c7 | 入口字节一致、SOURCE_COMMIT 一致、缓存头 no-cache, must-revalidate、二维码指向新地址 |
+| 2026-12-22 23:20 CST | b3481b6567e1116496547152c659de64317632c8 | b7d2bbfd88c958345842f8c2bdce8fdb2173b82aa7a6392f2d5c4de8b7eb4ca6 | 3b2fd0e80e587688cd90e511d463e52059110ee8ddd6dfaea725233fe34a832d | https://orca-tarot.app.workbuddy.host/?sharecode=KGGZNECAO2 | v0.18.0-c5389c7 | 入口字节一致、SOURCE_COMMIT 一致、缓存头 no-cache, must-revalidate、二维码指向新地址 |
 
 归档完整目录包、SHA256SUMS、manifest.json 和 SOURCE_COMMIT.txt；重要版本保存到 GitHub Release，不能只依赖会过期的 Actions 产物。域名保持原样；更换域名须另做历史迁移。
 
@@ -39,9 +39,9 @@ shasum -a 256 -c SHA256SUMS
 
 - 线上地址：https://orca-tarot.app.workbuddy.host/?sharecode=KGGZNECAO2
 - appId：`wbapp_G3ebPOfJ49ZqcWQNPuDPxc`，绑定文件 `.wbapp_G3ebPOfJ49ZqcWQNPuDPxc.genie` 与 `.workbuddy/applications.yaml` 必须留在工作区，换会话或换机时一并保留，才能继续覆盖同一地址。
-- 源码 commit：`c5389c7561a25c906a38553db880050a73236360`（PR #18，四季牌阵、年轮牌阵及本次二维码更新；二维码改动待提交合入）
+- 源码 commit：`b3481b6567e1116496547152c659de64317632c8`（PR #18 四季与年轮牌阵、并行合入的鲸鱼呼吸动画、PR #20 二维码更新）
 - 入口 HTML SHA-256：`b7d2bbfd88c958345842f8c2bdce8fdb2173b82aa7a6392f2d5c4de8b7eb4ca6`
-- manifest.json SHA-256：`d01bb317ee8547a95fb8f53c0463afe5295a1f9f0e6698154a566ea7aa51132a`
+- manifest.json SHA-256：`3b2fd0e80e587688cd90e511d463e52059110ee8ddd6dfaea725233fe34a832d`
 - 验证：线上入口与本地 `dist/index.html` 字节一致；`SOURCE_COMMIT.txt` 一致；`cache-control: no-cache, must-revalidate` 生效；线上 `js/share-qr.js` 注释与矩阵为新地址；本地 `tests/browser.cjs` 29 项全通过，main CI（chromium + webkit）通过。
 
 **发布机制变更（重要）**
