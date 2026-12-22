@@ -19,6 +19,15 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 FINGERPRINT = re.compile(r"\.[0-9a-f]{8,20}\.[a-z0-9]+$", re.IGNORECASE)
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128
+    allow_reuse_address = True
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        pass
+
+
 class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         try:
@@ -32,6 +41,12 @@ class Handler(SimpleHTTPRequestHandler):
             pass
         SimpleHTTPRequestHandler.end_headers(self)
 
+    def copyfile(self, source, outputfile):
+        try:
+            super().copyfile(source, outputfile)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def log_message(self, fmt, *args):  # 安静一点
         pass
 
@@ -43,7 +58,7 @@ def main():
     ap.add_argument("--bind", default="0.0.0.0")
     args = ap.parse_args()
     os.chdir(args.directory)
-    ThreadingHTTPServer((args.bind, args.port), Handler).serve_forever()
+    Server((args.bind, args.port), Handler).serve_forever()
 
 
 if __name__ == "__main__":

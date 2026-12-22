@@ -1,8 +1,8 @@
 
 import { IMG } from './images.js';
-import { DECK, MAJOR_NUM, BIRTHDAY_POSITIONS, dsum, toMajor, toDigit } from './deck.js';
+import { DECK, MAJOR_NUM, BIRTHDAY_POSITIONS, SEASONS_SLOTS, YEAR_POSITIONS, dsum, toMajor, toDigit } from './deck.js';
 import { compose, whenLoaded } from './share.js';
-import { hydrateCardImages, primeImage, prepareCardImage, cardFaceReady, prepareCardFace } from './card-images.js';
+import { hydrateCardImages, primeImage, prepareCardImage, cardFaceReady, prepareCardFace, getLoadedImage } from './card-images.js';
 import { icon, spreadIcon } from './icons.js';
 import { loadQuestionFont } from './question-font.js';
 
@@ -31,7 +31,11 @@ function pulse(b){b.classList.remove('pulse');void b.offsetWidth;b.classList.add
 
 /* ---------- 偏好 ---------- */
 const SPREADS={'1':{name:'单牌阵',n:1},'2':{name:'双牌阵',n:2},
-               '3':{name:'三张牌阵',n:3},'bday':{name:'生日牌阵',n:5}};
+               '3':{name:'三张牌阵',n:3},'bday':{name:'生日牌阵',n:5},
+               'seasons':{name:'四季牌阵',n:5},'year':{name:'年轮牌阵',n:12}};
+const NAMED_SPREADS=new Set(['bday','seasons','year']);
+const FIXED_DECK_SPREADS=new Set(['bday','seasons','year']);
+const CLOCK_POS=Array.from({length:12},(_,i)=>{const rad=(i*30-90)*Math.PI/180;return {ux:Number(Math.cos(rad).toFixed(4)),uy:Number(Math.sin(rad).toFixed(4))};});
 function readPrefs(){try{return JSON.parse(localStorage.getItem('lx-prefs')||'{}')}catch{return {}}}
 const prefs=Object.assign({rev:false,minor:true,spread:'3',bday:null},
   readPrefs());
@@ -48,6 +52,7 @@ const fanMid=document.getElementById('fanMid'), fanzone=document.getElementById(
 const bdayEmpty=document.getElementById('bdayEmpty');
 const spreadInd=document.getElementById('spreadInd'), spreadName=document.getElementById('spreadName');
 const spreadOv=document.getElementById('spreadOv'), spreadBd=document.getElementById('spreadBd');
+const spreadOptNote=document.getElementById('spreadOptNote');
 const sp3Sub=document.getElementById('sp3Sub');
 const bdayRow=document.getElementById('bdayRow'), bdayHead=document.getElementById('bdayHead');
 const bdayForm=document.getElementById('bdayForm');
@@ -55,6 +60,7 @@ const bY=document.getElementById('bY'), bM=document.getElementById('bM'), bD=doc
 const bStart=document.getElementById('bStart'), bErr=document.getElementById('bErr');
 const bdayGo=document.getElementById('bdayGo');
 const rvPrompt=document.getElementById('rvPrompt'), rvRow=document.getElementById('rvRow');
+const yearList=document.getElementById('yearList'), revealAllBtn=document.getElementById('revealAll');
 const rvHidden=document.getElementById('rvHidden'), hCard=document.getElementById('hCard');
 const reShuffle=document.getElementById('reShuffle'), shareBtn=document.getElementById('shareBtn');
 const shareOv=document.getElementById('shareOv'), shareImg=document.getElementById('shareImg');
@@ -112,6 +118,7 @@ let bday=prefs.bday||null;
 let fanPool=[], fanCards=[], fanRaf=0, tsx=0, tsy=0, fanMoved=false;
 let rvCards=[];
 let fanVisible=[];
+let yearFocusIndex=-1;
 
 tRev.checked=!!prefs.rev;
 tMinor.checked=prefs.minor!==false;
@@ -119,32 +126,71 @@ syncSpreadIcon();
 
 function syncSpreadIcon(){
   document.getElementById('spreadIcon').innerHTML=spreadIcon(spread);
-  spreadName.textContent=spread==='bday'?'生日牌阵':'';
+  spreadName.textContent=NAMED_SPREADS.has(spread)?SPREADS[spread].name:'';
   spreadInd.setAttribute('aria-label','选择牌阵 '+SPREADS[spread].name);
+}
+function syncOptionControls(selected=spread){
+  const locked=FIXED_DECK_SPREADS.has(selected);
+  tMinor.disabled=locked;
+  tMinor.closest('.sw')?.classList.toggle('is-locked',locked);
+  if(selected==='seasons')spreadOptNote.textContent='四季牌阵固定抽取大阿与四花色小阿；更改逆位后将重新洗牌。';
+  else if(selected==='year')spreadOptNote.textContent='年轮牌阵仅使用大阿尔卡纳；更改逆位后将重新洗牌。';
+  else if(selected==='bday')spreadOptNote.textContent='生日牌阵按出生日期计算大阿尔卡纳。';
+  else spreadOptNote.textContent='更改设置后，将重新洗牌。';
 }
 const rvExtra=document.getElementById('rvExtra');
 /* ---------- S1 牌位 ---------- */
 function renderSlots(){
+  slotsEl.dataset.spread=spread;
   slotsEl.setAttribute('data-n',count);
   let html='';
-  for(let i=0;i<count;i++){
-    const p=picks[i];
-    if(p){
-      html+='<div class="slot done"><div class="slotcard"><span class="back-art"></span></div></div>';
-    }else{
-      html+='<div class="slot'+(i===picks.length?' next':'')+'"><div class="ph"><span>'+['I','II','III','IIII','V'][i]+'</span></div></div>';
+  if(spread==='seasons'){
+    for(let i=0;i<count;i++){
+      const p=picks[i],spec=SEASONS_SLOTS[i];
+      if(p){
+        html+='<div class="slot done" data-area="'+spec.area+'" aria-label="'+spec.position+'"><div class="slotcard"><span class="back-art"></span></div></div>';
+      }else{
+        html+='<div class="slot'+(i===picks.length?' next':'')+'" data-area="'+spec.area+'" aria-label="'+spec.position+'"><div class="ph"><span>'+spec.short+'</span></div></div>';
+      }
+    }
+  }else if(spread==='year'){
+    for(let i=0;i<count;i++){
+      const p=picks[i],pos=CLOCK_POS[i],style=' style="--ux:'+pos.ux+';--uy:'+pos.uy+'"';
+      if(p){
+        html+='<div class="slot done"'+style+' aria-label="'+YEAR_POSITIONS[i]+'"><div class="slotcard"><span class="back-art"></span></div></div>';
+      }else{
+        html+='<div class="slot'+(i===picks.length?' next':'')+'"'+style+' aria-label="'+YEAR_POSITIONS[i]+'"><div class="ph"><span>'+(i+1)+'</span></div></div>';
+      }
+    }
+    html+='<div class="year-slot-center" aria-hidden="true"><span>'+(picks.length<count?YEAR_POSITIONS[picks.length]:'年轮')+'</span></div>';
+  }else{
+    for(let i=0;i<count;i++){
+      const p=picks[i];
+      if(p){
+        html+='<div class="slot done"><div class="slotcard"><span class="back-art"></span></div></div>';
+      }else{
+        html+='<div class="slot'+(i===picks.length?' next':'')+'"><div class="ph"><span>'+['I','II','III','IIII','V'][i]+'</span></div></div>';
+      }
     }
   }
   slotsEl.innerHTML=html;
 }
 function markNext(){
-  Array.prototype.forEach.call(slotsEl.children,(s,i)=>
+  slotsEl.querySelectorAll('.slot').forEach((s,i)=>
     s.classList.toggle('next',i===picks.length));
 }
 
 /* ---------- 扇形牌阵 ---------- */
+function poolForPick(){
+  if(spread==='seasons'){
+    const pool=SEASONS_SLOTS[Math.min(picks.length,4)].pool;
+    return pool==='major'?DECK.filter(c=>c.major):DECK.filter(c=>c.suit===pool);
+  }
+  if(spread==='year')return DECK.filter(c=>c.major);
+  return tMinor.checked?DECK:DECK.filter(c=>c.major);
+}
 function renderFan(){
-  fanPool=(tMinor.checked?DECK:DECK.filter(c=>c.major)).slice();
+  fanPool=poolForPick().slice();
   for(let i=fanPool.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
     const t=fanPool[i];fanPool[i]=fanPool[j];fanPool[j]=t;
@@ -165,9 +211,11 @@ const STEP=52;
 let cardWidth=100;
 function updateFan(){
   if(drawSection.hidden||spread==='bday')return;
-  const W=fanWrap.clientWidth, sl=fanWrap.scrollLeft, c=sl+W/2;
-  const first=Math.max(0,Math.floor((sl-90)/STEP));
-  const last=Math.min(fanPool.length-1,Math.ceil((sl+W+90)/STEP));
+  const W=fanWrap.clientWidth, sl=fanWrap.scrollLeft;
+  const trackW=(fanPool.length-1)*STEP+cardWidth, pad=Math.max(0,(W-trackW)/2);
+  const c=sl+W/2-pad;
+  const first=Math.max(0,Math.floor((sl-pad-90)/STEP));
+  const last=Math.min(fanPool.length-1,Math.ceil((sl-pad+W+90)/STEP));
   const dipMax=Math.max(48,fanWrap.clientHeight*0.30);
   for(const i of fanVisible){if(i<first||i>last)fanCards[i].style.visibility='hidden';}
   fanVisible=[];
@@ -209,7 +257,8 @@ fanWrap.addEventListener('keydown',e=>{
   focusFan(index);
 });
 function focusFan(index){
-  fanWrap.scrollLeft=Math.max(0,index*STEP+cardWidth/2-fanWrap.clientWidth/2);
+  const trackW=(fanPool.length-1)*STEP+cardWidth, pad=Math.max(0,(fanWrap.clientWidth-trackW)/2);
+  fanWrap.scrollLeft=Math.max(0,pad+index*STEP+cardWidth/2-fanWrap.clientWidth/2);
   updateFan();fanCards[index].focus({preventScroll:true});
 }
 window.addEventListener('resize',()=>{
@@ -239,13 +288,14 @@ function pickFan(i){
   if(busy||picks.length>=count)return;
   const fEl=fanCards[i];
   if(!fEl||fEl.classList.contains('gone'))return;
-  const slotEl=slotsEl.children[picks.length];
+  const slotEl=slotsEl.querySelectorAll('.slot')[picks.length];
   if(!slotEl)return;
   busy=true;const revision=drawRevision;
   const restoreFocus=document.activeElement===fEl;
   const fr=fEl.getBoundingClientRect();   // 在隐藏之前记录飞牌起点
   fEl.classList.add('gone');fEl.style.visibility='hidden';
-  picks.push({...fanPool[i],rev:tRev.checked&&Math.random()<0.4,flipped:false});
+  const meta=spread==='seasons'?{position:SEASONS_SLOTS[picks.length].position,area:SEASONS_SLOTS[picks.length].area}:(spread==='year'?{position:YEAR_POSITIONS[picks.length]}:{});
+  picks.push({...fanPool[i],...meta,rev:tRev.checked&&Math.random()<0.4,flipped:false});
   preparePick(picks.at(-1));
   if(picks.length===count){questionOpen.disabled=true;const c=computeHidden();if(c)pendingHiddenImage=prepareCardImage(IMG[c.key]);}
   markNext();
@@ -255,7 +305,10 @@ function pickFan(i){
     busy=false;renderSlots();
     buzz(12);
     if(picks.length===count){buzz([12,50,12]);goReveal();}
-    else if(restoreFocus){
+    else if(spread==='seasons'){
+      renderFan();
+      if(restoreFocus&&fanCards.length)focusFan(Math.floor(fanCards.length/2));
+    }else if(restoreFocus){
       const remaining=fanCards.map((card,index)=>({card,index})).filter(({card})=>!card.classList.contains('gone'));
       const next=remaining.find(({index})=>index>i)||remaining.at(-1);
       if(next)focusFan(next.index);
@@ -265,7 +318,10 @@ function pickFan(i){
 
 /* ---------- S1 提示语 ---------- */
 function updatePrompt(){
-  fanPrompt.textContent=spread==='bday'?'':('已选 '+picks.length+' / '+count);
+  if(spread==='bday')fanPrompt.textContent='';
+  else if(spread==='seasons')fanPrompt.textContent='已选 '+picks.length+' / 5 · '+SEASONS_SLOTS[Math.min(picks.length,4)].hint;
+  else if(spread==='year')fanPrompt.textContent='已选 '+picks.length+' / 12 · '+YEAR_POSITIONS[Math.min(picks.length,11)];
+  else fanPrompt.textContent='已选 '+picks.length+' / '+count;
 }
 
 /* ---------- S2 翻牌屏 ---------- */
@@ -275,7 +331,10 @@ function frontMarkup(p){
 }
 function retryMarkup(){return '<button type="button" class="btn image-retry" hidden>重试牌面</button>';}
 function cardMarkup(p,i){
-  return '<div class="rcard'+(p.rev?' rev':'')+'" data-i="'+i+'">'
+  const pos=spread==='year'&&!p.extra?CLOCK_POS[i]:null;
+  return '<div class="rcard'+(p.rev?' rev':'')+'" data-i="'+i+'"'
+    +(p.area?' data-area="'+p.area+'"':'')
+    +(pos?' style="--ux:'+pos.ux+';--uy:'+pos.uy+'"':'')+'>'
     +(p.position?'<div class="rposition">'+p.position+'</div>':'')
     +'<button type="button" class="flip" aria-label="翻开'+(p.position?p.position+'牌':'第 '+(i+1)+' 张牌')+'"><span class="flip-inner">'
     +'<span class="face back"><span class="back-art" aria-hidden="true"></span></span>'
@@ -283,16 +342,49 @@ function cardMarkup(p,i){
     +'</span></button>'+retryMarkup()+'<div class="rname">'+p.cn+'</div>'
     +(p.rev?'<div class="rrev"><span>逆位</span><button type="button" class="straighten" aria-label="旋正'+p.cn+'">'+icon('rotate')+'旋正</button></div>':'')+'</div>';
 }
+function renderYearUI(){
+  if(spread!=='year'){yearList.hidden=true;yearList.replaceChildren();revealAllBtn.hidden=true;return;}
+  const focusEl=document.getElementById('yearFocus');
+  if(focusEl){
+    const p=yearFocusIndex>=0?picks[yearFocusIndex]:null;
+    if(p&&p.flipped){
+      const src=getLoadedImage(IMG[p.key])?.src||IMG[p.key];
+      focusEl.innerHTML='<div class="yf-pos">'+p.position+'</div>'
+        +'<div class="yf-card"><img class="'+(p.rev&&!p.uprighted?'rev':'')+'" src="'+src+'" alt="'+p.cn+'" draggable="false"></div>'
+        +'<div class="yf-name">'+p.cn+'</div>'
+        +(p.rev?'<div class="rrev yf-rev"><span>'+(p.uprighted?'逆位（已旋正）':'逆位')+'</span>'
+          +(p.uprighted?'':'<button type="button" class="straighten" data-straighten-i="'+yearFocusIndex+'" aria-label="旋正'+p.cn+'">'+icon('rotate')+'旋正</button>')
+          +'</div>':'');
+    }else{
+      focusEl.innerHTML='<div class="yf-empty"><p class="yf-title">年轮牌阵</p><p class="yf-sub">点按月位翻牌</p></div>';
+    }
+  }
+  rvRow.querySelectorAll('.rcard').forEach(el=>el.classList.toggle('is-selected',+el.dataset.i===yearFocusIndex));
+  yearList.hidden=false;
+  yearList.innerHTML=picks.map((p,i)=>'<div class="yl-item'+(i===yearFocusIndex?' is-selected':'')+(p.flipped?'':' is-unflipped')+'">'
+    +'<button type="button" class="yl-pick" data-year-i="'+i+'" aria-label="'+(p.flipped?'查看':'翻开')+p.position+'牌">'
+    +'<span class="yl-pos">'+p.position+'</span>'
+    +'<span class="yl-name">'+(p.flipped?p.cn:'未翻开')+'</span>'
+    +'</button>'
+    +(p.flipped&&p.rev?'<span class="yl-rev"><span>'+(p.uprighted?'逆位（已旋正）':'逆位')+'</span>'
+      +(p.uprighted?'':'<button type="button" class="straighten" data-straighten-i="'+i+'" aria-label="旋正'+p.cn+'">'+icon('rotate')+'旋正</button>')
+      +'</span>':'')
+    +'</div>').join('');
+  revealAllBtn.hidden=picks.length===0||picks.every(p=>p.flipped);
+}
 function renderReveal(){
+  rvRow.dataset.spread=spread;
   rvRow.dataset.n=String(count);
-  rvRow.innerHTML=picks.slice(0,count).map(cardMarkup).join('');
-  rvCards=Array.from(rvRow.children);
+  yearFocusIndex=-1;
+  rvRow.innerHTML=picks.slice(0,count).map(cardMarkup).join('')+(spread==='year'?'<div class="year-focus" id="yearFocus" aria-live="polite"></div>':'');
+  rvCards=Array.from(rvRow.querySelectorAll('.rcard'));
   hydrateCardImages(rvRow,{prepared:picks.slice(0,count).map(p=>preparedImages.get(p))});
   rvRow.classList.add('pre');
   rvExtra.hidden=true;rvExtra.replaceChildren();
   hidden=null;rvHidden.hidden=true;hCard.innerHTML='';
   hCard.classList.remove('flipped','guide','front-ready');delete hCard.dataset.flipPending;
   shareBtn.hidden=true;
+  renderYearUI();
   updateRvPrompt();
 }
 function goReveal(){
@@ -303,13 +395,14 @@ function goReveal(){
   fanzone.hidden=true;
   drawSection.hidden=true;revealSection.hidden=false;
   rvRow.classList.remove('pre');
-  rvRow.children[0]?.classList.add('guide');
+  rvRow.querySelector('.rcard')?.classList.add('guide');
   buzz(12);
 }
 // The wheel at the end of the primary reading (upright or reversed) offers one
 // extra card from the remaining pool. A revealed hidden wheel also qualifies.
 function syncWheel(){
   revealSection.querySelectorAll('.wheel-action').forEach(b=>b.remove());
+  if(spread==='seasons'||spread==='year')return;
   const last=picks[count-1];
   const mainWheel=last?.flipped&&last.key==='M10';
   const hiddenWheel=hidden?.flipped&&hidden.key==='M10';
@@ -336,9 +429,9 @@ function syncWheel(){
 function afterFlip(){
   if(spread==='3'&&picks.slice(0,count).every(p=>p.flipped)&&!hidden)showHidden();
   document.querySelectorAll('.rcard.guide').forEach(g=>g.classList.remove('guide'));
-  const next=[...rvRow.children,...(hidden?[hCard]:[]),...rvExtra.querySelectorAll('.rcard')].find(c=>!c.classList.contains('flipped'));
+  const next=[...rvRow.querySelectorAll('.rcard'),...(hidden?[hCard]:[]),...rvExtra.querySelectorAll('.rcard')].find(c=>!c.classList.contains('flipped'));
   if(next)next.classList.add('guide');
-  syncWheel();updateRvPrompt();
+  syncWheel();renderYearUI();updateRvPrompt();
   if(picks.every(p=>p.flipped)&&(!hidden||hidden.flipped)){
     buzz([12,50,12]);
     recordReading();
@@ -347,7 +440,11 @@ function afterFlip(){
 async function flipReadingCard(e){
   if(e.target.closest('.wheel-action,.image-retry,.straighten'))return;
   const c=e.target.closest('.rcard');
-  if(!c||c.classList.contains('flipped')||c.dataset.flipPending)return;
+  if(!c||c.dataset.flipPending)return;
+  if(c.classList.contains('flipped')){
+    if(spread==='year'&&c.closest('#rvRow')){yearFocusIndex=+c.dataset.i;renderYearUI();}
+    return;
+  }
   const p=picks[+c.dataset.i]; if(!p)return;
   if(!cardFaceReady(c)){
     const revision=drawRevision;c.dataset.flipPending='1';c.querySelector('.flip').setAttribute('aria-busy','true');
@@ -358,22 +455,53 @@ async function flipReadingCard(e){
   c.classList.add('flipped');
   c.querySelector('.flip').setAttribute('aria-label',(p.position?p.position+'牌，':'')+p.cn+(p.rev?'，逆位':''));
   p.flipped=true;
+  if(spread==='year'&&c.closest('#rvRow'))yearFocusIndex=+c.dataset.i;
   buzz(9);
   afterFlip();
 }
 // Uprighting changes presentation only: the original reversed reading is retained.
 revealSection.addEventListener('click',e=>{
   const button=e.target.closest('.straighten');if(!button)return;
-  const card=button.closest('.rcard'),p=picks[+card.dataset.i];
+  const idx=button.dataset.straightenI!==undefined?+button.dataset.straightenI:+button.closest('.rcard')?.dataset.i;
+  const p=picks[idx];
   if(!p?.rev||!p.flipped||p.uprighted)return;
-  p.uprighted=true;card.classList.add('uprighted');
-  card.querySelector('.front img').classList.remove('rev');
-  button.parentElement.querySelector('span').textContent='逆位（已旋正）';
-  button.hidden=true;
-  card.querySelector('.flip').setAttribute('aria-label',p.cn+'，逆位（已旋正）');
+  p.uprighted=true;
+  const card=rvRow.querySelector('.rcard[data-i="'+idx+'"]')||rvExtra.querySelector('.rcard[data-i="'+idx+'"]');
+  if(card){
+    card.classList.add('uprighted');
+    card.querySelector('.front img')?.classList.remove('rev');
+    const rrevSpan=card.querySelector('.rrev span');if(rrevSpan)rrevSpan.textContent='逆位（已旋正）';
+    const stBtn=card.querySelector('.straighten');if(stBtn)stBtn.hidden=true;
+    card.querySelector('.flip')?.setAttribute('aria-label',(p.position?p.position+'牌，':'')+p.cn+'，逆位（已旋正）');
+  }
+  if(spread==='year')renderYearUI();
   if(recorded)recordReading();
   buzz(9);
 });
+yearList.addEventListener('click',e=>{
+  if(e.target.closest('.straighten'))return;
+  const btn=e.target.closest('[data-year-i]');if(!btn)return;
+  const i=+btn.dataset.yearI,p=picks[i];if(!p)return;
+  if(p.flipped){yearFocusIndex=i;renderYearUI();}
+  else rvRow.querySelector('.rcard[data-i="'+i+'"]')?.click();
+});
+revealAllBtn.onclick=async()=>{
+  if(spread!=='year')return;
+  const revision=drawRevision;
+  const pending=picks.map((p,i)=>({p,i,el:rvRow.querySelector('.rcard[data-i="'+i+'"]')})).filter(x=>!x.p.flipped&&x.el);
+  if(!pending.length)return;
+  revealAllBtn.disabled=true;
+  await Promise.all(pending.map(x=>cardFaceReady(x.el)?Promise.resolve(true):prepareCardFace(x.el)));
+  revealAllBtn.disabled=false;
+  if(revision!==drawRevision)return;
+  pending.forEach(({p,el})=>{
+    p.flipped=true;el.classList.add('flipped');
+    el.querySelector('.flip')?.setAttribute('aria-label',(p.position?p.position+'牌，':'')+p.cn+(p.rev?'，逆位':''));
+  });
+  if(yearFocusIndex<0)yearFocusIndex=0;
+  buzz([12,50,12]);
+  afterFlip();
+};
 rvRow.addEventListener('click',flipReadingCard);
 rvExtra.addEventListener('click',flipReadingCard);
 hCard.addEventListener('click',async e=>{
@@ -430,7 +558,9 @@ function syncRows(selected=spread){
   });
 }
 function openSheet(expandBday){
-  syncRows(expandBday?'bday':spread);
+  const selected=expandBday?'bday':spread;
+  syncRows(selected);
+  syncOptionControls(selected);
   sp3Sub.textContent=tMinor.checked?'3 张':'3 张 · 含隐藏牌';
   spreadOv.hidden=false;
   if(expandBday){
@@ -451,7 +581,7 @@ document.querySelectorAll('.sp-head').forEach(h=>{
   h.onclick=()=>{
     const s=h.parentElement.dataset.s;
     if(s==='bday'){
-      bdayForm.hidden=false;syncRows('bday');
+      bdayForm.hidden=false;syncRows('bday');syncOptionControls('bday');
       if(bday){bY.value=bday.y;bM.value=bday.m;bD.value=bday.d;}
       return;
     }
@@ -461,13 +591,14 @@ document.querySelectorAll('.sp-head').forEach(h=>{
     syncSpreadIcon();
     savePrefs();
     syncRows();
+    syncOptionControls();
     closeSheet();
     resetDraw();
     buzz(15);
   };
 });
 tRev.onchange=()=>{savePrefs();resetDraw();};
-tMinor.onchange=()=>{savePrefs();resetDraw();};
+tMinor.onchange=()=>{if(!FIXED_DECK_SPREADS.has(spread)){savePrefs();resetDraw();}};
 
 /* ---------- 生日牌阵 ---------- */
 bStart.onclick=()=>{
@@ -511,7 +642,7 @@ function resetDraw(){
   readingQuestion='';questionEditor.hidden=false;questionOpen.disabled=false;syncQuestion();
   drawRevision++;readingId=null;readingTs=Date.now();recorded=false;fanzone.hidden=false;drawSection.hidden=false;revealSection.hidden=true;
   document.querySelectorAll('.flyghost').forEach(el=>el.remove());
-  picks=[]; hidden=null; pendingHiddenImage=null; busy=false;
+  picks=[]; hidden=null; pendingHiddenImage=null; busy=false; yearFocusIndex=-1;
   renderSlots();
   renderReveal();
   if(spread==='bday'){
@@ -544,7 +675,13 @@ function orderedCards(){
   return [...picks.slice(0,count).filter(p=>p.flipped),...(hidden?.flipped?[hidden]:[]),...picks.slice(count).filter(p=>p.flipped)];
 }
 function cardsForRecord(rec){
-  return rec.cards.map((c,i)=>({...c,position:c.position||(rec.spread==='bday'&&i<5&&!c.extra&&!c.hid&&!c.hidden?BIRTHDAY_POSITIONS[i]:undefined)}));
+  return rec.cards.map((c,i)=>{
+    if(c.extra||c.hid||c.hidden)return c;
+    if(rec.spread==='bday'&&i<5)return {...c,position:c.position||BIRTHDAY_POSITIONS[i]};
+    if(rec.spread==='seasons'&&i<5)return {...c,position:c.position||SEASONS_SLOTS[i].position,area:c.area||SEASONS_SLOTS[i].area};
+    if(rec.spread==='year'&&i<12)return {...c,position:c.position||YEAR_POSITIONS[i]};
+    return c;
+  });
 }
 function orderSavedCards(cards){
   return [...cards.filter(c=>!c.hid&&!c.hidden&&!c.extra),...cards.filter(c=>c.hid||c.hidden),...cards.filter(c=>c.extra&&!c.hid&&!c.hidden)];
@@ -552,7 +689,7 @@ function orderSavedCards(cards){
 /* 一次完整揭示 = 一条记录（含隐藏牌，若已翻开） */
 function recordReading(){
 
-  const cards=orderedCards().map(p=>({key:p.key,cn:p.cn,rev:!!p.rev,...(p.rev&&p.uprighted?{uprighted:true}:{}),...(p.extra?{extra:true}:{}),...(p.hidden?{hid:true}:{}),...(p.position?{position:p.position}:{})}));
+  const cards=orderedCards().map(p=>({key:p.key,cn:p.cn,rev:!!p.rev,...(p.rev&&p.uprighted?{uprighted:true}:{}),...(p.extra?{extra:true}:{}),...(p.hidden?{hid:true}:{}),...(p.position?{position:p.position}:{}),...(p.area?{area:p.area}:{})}));
   if(!readingId)readingId=Date.now()+'-'+Math.random().toString(36).slice(2,7);
   const rec={id:readingId,ts:readingTs,spread,cards,...(readingQuestion?{question:readingQuestion}:{})};
   const list=loadHistory(),index=list.findIndex(r=>r.id===readingId);
@@ -586,7 +723,7 @@ function renderHistory(){
         +'<span class="hd-card-number">'+number+'</span>'+(name?'<span class="hd-card-name">'+name+'</span>':'')
         +(c.rev?'<span class="hd-card-state">'+(c.uprighted?'逆位（已旋正）':'逆位')+'</span>':'')+'</figcaption>';
     };
-    const figures=main.map(c=>'<figure class="hd-reading-card">'+(c.position?'<span class="hd-kind">'+c.position.replace(/[：:]/g,'')+'</span>':'')+thumb(c)+label(c)+'</figure>').join('');
+    const figures=main.map((c,i)=>'<figure class="hd-reading-card"'+(r.spread==='seasons'?' data-area="'+(c.area||SEASONS_SLOTS[i]?.area||'')+'"':'')+'>'+(c.position?'<span class="hd-kind">'+c.position.replace(/[：:]/g,'')+'</span>':'')+thumb(c)+label(c)+'</figure>').join('');
     const supplemental=cards.filter(c=>c.hid||c.hidden||c.extra).map(c=>'<figure class="hd-secondary"><span class="hd-kind">'+(c.extra?'追加牌':'隐藏牌')+'</span>'+thumb(c,true)+label(c)+'</figure>').join('');
     return '<article class="hd-item" data-id="'+r.id+'">'
       +'<div class="hd-meta"><span class="hd-spread">'+(SPREADS[r.spread]?SPREADS[r.spread].name:r.spread)+'</span>'
@@ -594,7 +731,7 @@ function renderHistory(){
       +'<button class="hd-share" data-share="'+r.id+'" aria-label="重新分享此页">'+icon('share')+'</button>'
       +'<button class="hd-del" data-del="'+r.id+'" aria-label="删除此条">'+icon('trash')+'</button></div>'
       +(cleanQuestion(r.question)?'<p class="hd-question user-text">'+escapeText(cleanQuestion(r.question))+'</p>':'')
-      +'<div class="hd-names"><div class="hd-cards" data-n="'+main.length+'">'+figures+'</div>'
+      +'<div class="hd-names"><div class="hd-cards" data-n="'+main.length+'" data-spread="'+r.spread+'">'+figures+'</div>'
       +(supplemental?'<div class="hd-supplements">'+supplemental+'</div>':'')+'</div></article>';
   }).join('');
   disposeHistoryImages=hydrateCardImages(historyList);
@@ -619,7 +756,7 @@ async function reshareRecord(rec){
     await Promise.all(jobs);
     await Promise.all([document.fonts.load('16px OrcaWoodblock'),loadQuestionFont(cleanQuestion(rec.question)),whenLoaded(root.dataset.theme==='dark'?'assets/app-icon-orca-dark.png':'assets/app-icon-orca-engraved.png',{retry:true})]);
     await document.fonts.ready;
-    shareImg.src=compose(orderSavedCards(cardsForRecord(rec)),rec.ts,cleanQuestion(rec.question)).toDataURL('image/png');
+    shareImg.src=compose(orderSavedCards(cardsForRecord(rec)),rec.ts,cleanQuestion(rec.question),rec.spread).toDataURL('image/png');
     shareOv.dataset.returnTo="history";
     setHistory(false);
     shareOv.hidden=false;
@@ -717,7 +854,7 @@ async function shareNow(){
     await Promise.all(jobs);
     await Promise.all([document.fonts.load('16px OrcaWoodblock'),loadQuestionFont(readingQuestion),whenLoaded(root.dataset.theme==='dark'?'assets/app-icon-orca-dark.png':'assets/app-icon-orca-engraved.png',{retry:true})]);
     await document.fonts.ready;
-    shareImg.src=compose(cards,readingTs,readingQuestion).toDataURL('image/png');
+    shareImg.src=compose(cards,readingTs,readingQuestion,spread).toDataURL('image/png');
     shareOv.dataset.returnTo="draw";
     shareOv.hidden=false;
     buzz(9);

@@ -187,9 +187,9 @@
     },
     {
       "file": "woodblock-009c.woff2",
-      "bytes": 82516,
-      "sha256": "4fbd613b2ee2595b3b8714f7515a75c2c6c9ca9004f12c24912b2ec4b4cec45a",
-      "unicode_range": "U+4E01-4E02,U+4E04-4E08,U+4E0C,U+4E0E-4E15,U+4E17-4E19,U+4E1B-4E29,U+4E2B-4E2C,U+4E2E-4E39,U+4E3C-4E44,U+4E46-4E48,U+4E4A,U+4E4C-4E5C,U+4E5E-4E65,U+4E67-4E7F"
+      "bytes": 81496,
+      "sha256": "7a968429714ea762d765e3934fdf3bd9c64817516cf054f024af719915a0e5e9",
+      "unicode_range": "U+4E01-4E02,U+4E04-4E08,U+4E0C,U+4E0F-4E15,U+4E17-4E19,U+4E1B-4E29,U+4E2B-4E2C,U+4E2E-4E39,U+4E3C-4E44,U+4E46-4E48,U+4E4A,U+4E4C-4E5C,U+4E5E-4E65,U+4E67-4E7F"
     },
     {
       "file": "woodblock-009d.woff2",
@@ -289,15 +289,15 @@
     },
     {
       "file": "woodblock-00ad.woff2",
-      "bytes": 127076,
-      "sha256": "abb8fe0782881a2eab199b6ff4f65b00ed023735554ad7b1e8ae24a44ccd6c73",
-      "unicode_range": "U+5680-56DA,U+56DC-56DD,U+56DF-56FC,U+56FF"
+      "bytes": 126448,
+      "sha256": "119846b0e4f27e620280bf29211bc7fe505035eb5a68bf39a4e4be8fe242845c",
+      "unicode_range": "U+5680-56DA,U+56DC-56DD,U+56DF-56F9,U+56FB-56FC,U+56FF"
     },
     {
       "file": "woodblock-00ae.woff2",
-      "bytes": 101116,
-      "sha256": "f7350912d6c81cbb7823be7624d317b6e76a8a08ec74430b358363fa0289cac5",
-      "unicode_range": "U+5700-5722,U+5724-5727,U+5729-572F,U+5731-573F,U+5741-577F"
+      "bytes": 100552,
+      "sha256": "b1c22f1024c5bfff9910e324e63d9e63db0da1de3b6b54bc9338647f54c6254c",
+      "unicode_range": "U+5700-571E,U+5720-5722,U+5724-5727,U+5729-572F,U+5731-573F,U+5741-577F"
     },
     {
       "file": "woodblock-00af.woff2",
@@ -319,9 +319,9 @@
     },
     {
       "file": "woodblock-00b2.woff2",
-      "bytes": 103456,
-      "sha256": "ec6cd61955b4b3f19d314e32baebec09f336a39ee60905545dbecdcdc38f84a3",
-      "unicode_range": "U+5900-5906,U+5908-5919,U+591B-5929,U+592B-5930,U+5932-5972,U+5974-597C,U+597E-597F"
+      "bytes": 102900,
+      "sha256": "927df68312d50479700713ff46f2b2c35c8e669ecc19de751300ab8fec79e9bd",
+      "unicode_range": "U+5900-5906,U+5908-5919,U+591B-5926,U+5928-5929,U+592B-5930,U+5932-5972,U+5974-597C,U+597E-597F"
     },
     {
       "file": "woodblock-00b3.woff2",
@@ -343,15 +343,15 @@
     },
     {
       "file": "woodblock-00b6.woff2",
-      "bytes": 127700,
-      "sha256": "f542f3923184fed1697fd7e450c9a1f22491a48fd98b664c36013d20339392ce",
-      "unicode_range": "U+5B00-5B4F,U+5B51-5B56,U+5B59-5B7F"
+      "bytes": 126832,
+      "sha256": "9d6a8333522661b82790a11c8aaf9ab4f2d0113a38bfd80e4ec09f5c6bc0ef83",
+      "unicode_range": "U+5B00-5B4F,U+5B51-5B56,U+5B59-5B62,U+5B64-5B7F"
     },
     {
       "file": "woodblock-00b7.woff2",
-      "bytes": 104832,
-      "sha256": "14954317acd183dde08e2eb08b7b0c1574f2f3b4b5b31efa1e73993a693a0f6d",
-      "unicode_range": "U+5B80-5B88,U+5B8A-5B8B,U+5B8D-5B9C,U+5B9E-5BA0,U+5BA2-5BAA,U+5BAC-5BF8,U+5BFA-5BFB,U+5BFD-5BFF"
+      "bytes": 104008,
+      "sha256": "5121f95e0cfe82ead417a8cdde4b0775dedee43de0e553437b4d9d0dbeb15964",
+      "unicode_range": "U+5B80-5B88,U+5B8A-5B8B,U+5B8D-5B99,U+5B9B-5B9C,U+5B9E-5BA0,U+5BA2-5BAA,U+5BAC-5BF8,U+5BFA-5BFB,U+5BFD-5BFF"
     },
     {
       "file": "woodblock-00b8.woff2",
@@ -499,9 +499,9 @@
     },
     {
       "file": "woodblock-00d0.woff2",
-      "bytes": 113536,
-      "sha256": "a2d556b986b3b0141b035deec7a8c3f6ef0ff844c19e2ad509798ea96a4fc8ef",
-      "unicode_range": "U+6800-6806,U+6808-680E,U+6810-6836,U+6838-683B,U+683D-684B,U+684D-6862,U+6864-687F"
+      "bytes": 112788,
+      "sha256": "7f27801d1bb78852469e6768452829204eeb2f288ccc36b1d5708e70fe64fd62",
+      "unicode_range": "U+6800-6806,U+6808-680E,U+6810-6836,U+6839-683B,U+683D-684B,U+684D-6862,U+6864-687F"
     },
     {
       "file": "woodblock-00d1.woff2",
@@ -595,9 +595,9 @@
     },
     {
       "file": "woodblock-00e0.woff2",
-      "bytes": 145092,
-      "sha256": "50caa63c4131e58aed9f23e6ea0ae4d28aeb10b9fbb0c583e78abaaf446fb65f",
-      "unicode_range": "U+7000-7074,U+7076-707F"
+      "bytes": 144376,
+      "sha256": "4eb7f63268126848ef539073ac60fa2ed09aad152a2c15f2527fc33b878082bc",
+      "unicode_range": "U+7000-706A,U+706C-7074,U+7076-707F"
     },
     {
       "file": "woodblock-00e1.woff2",
@@ -817,9 +817,9 @@
     },
     {
       "file": "woodblock-0105.woff2",
-      "bytes": 97508,
-      "sha256": "c3e8624c67a295ffe7c418354956dda302eee5b63821c96ae5ea011e3c59f349",
-      "unicode_range": "U+8280-8281,U+8283-82D3,U+82D5-82E4,U+82E6-82FF"
+      "bytes": 96516,
+      "sha256": "7c88c361af1076ac7619ef190d927afc896570c7e8e14f6d8dc04361fcaeaa80",
+      "unicode_range": "U+8280-8281,U+8283-82B0,U+82B2-82D3,U+82D5-82E4,U+82E6-82FF"
     },
     {
       "file": "woodblock-0106.woff2",
@@ -997,9 +997,9 @@
     },
     {
       "file": "woodblock-0123.woff2",
-      "bytes": 129928,
-      "sha256": "be81fa38046d2e68f3b129ad924ed1f25fac99cff1d856bea12ed12d1659b7dc",
-      "unicode_range": "U+9180-9191,U+9193-91CB,U+91CE,U+91D0-91FF"
+      "bytes": 128972,
+      "sha256": "4e66f384f73719a5041701a88c845a1fdaf1ccbae3e2420d8add6332db35290a",
+      "unicode_range": "U+9180-9191,U+9193-91CB,U+91CE,U+91D0,U+91D2-91FF"
     },
     {
       "file": "woodblock-0124.woff2",

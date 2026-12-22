@@ -1,5 +1,19 @@
 # 鲸灵匣 · 线上预发环境
 
+## 常驻预发站（GitHub Pages）
+
+- 地址：https://pericn.github.io/OrcaTarot/
+- 访问方式：公开 HTTPS、无登录墙，手机可直接打开预览；域名与 Workbuddy 正式站（`https://a17db079dfdd07afb.app.workbuddy.host`）完全隔离，`localStorage` 互不影响。
+- 部署方式：由 [.github/workflows/staging.yml](../.github/workflows/staging.yml) 自动构建并部署到 `/OrcaTarot/` 子路径（站内资源全部使用相对路径）。
+- 每次发版前更新：
+  1. 将待验收分支推送到 `staging` 分支（`git push origin <branch>:refs/heads/staging`），或合并后手动触发 `gh workflow run staging.yml --ref <branch>`。
+  2. 核对线上 `SOURCE_COMMIT.txt` 与待测 commit 一致，并在手机上验收。
+  3. 验收通过后再合并 PR 到 `main`，并按 Workbuddy 原有机制发布正式站。
+
+---
+
+## 历史预发站（ChatGPT Sites，归档）
+
 地址：https://jinglingxia-staging.earthymars15.chatgpt.site
 
 这是独立的预发站，默认仅站点所有者登录 ChatGPT 后访问。正式站继续使用 Workbuddy 的原有发布机制和域名。预发记录保存在预发域名的浏览器存储，与正式站分开，既有 localStorage 键不变。
