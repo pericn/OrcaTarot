@@ -67,6 +67,7 @@ const shareOv=document.getElementById('shareOv'), shareImg=document.getElementBy
 const historyOv=document.getElementById('historyOv'), historyList=document.getElementById('historyList');
 const historyBtn=document.getElementById('historyBtn');
 const historyClear=document.getElementById('historyClear'), historyCount=document.getElementById('historyCount');
+const historyExport=document.getElementById('historyExport'), historyImport=document.getElementById('historyImport'), historyFile=document.getElementById('historyFile');
 
 /* ---------- 状态 ---------- */
 let spread=Object.hasOwn(SPREADS,prefs.spread)?prefs.spread:'3';
@@ -707,6 +708,7 @@ function renderHistory(){
   const list=loadHistory();
   historyCount.textContent=list.length?'共 '+list.length+' 条 · 存于本机':'';
   historyClear.hidden=list.length===0;
+  historyExport.hidden=list.length===0;
   if(!list.length){
     historyList.innerHTML='<div class="hd-empty"><p class="hd-e-orn"></p>'
       +'<p class="hd-e-t">尚 无 记 录</p>'
@@ -769,6 +771,66 @@ historyClear.onclick=()=>{
   saveHistory([]);
   renderHistory();
   buzz(12);
+};
+/* 导出与导入：跨设备、跨域名迁移抽牌记录 */
+function backupPayload(){
+  return JSON.stringify({app:'OrcaTarot',version:1,exportedAt:new Date().toISOString(),history:loadHistory()},null,2);
+}
+function parseBackup(text){
+  const data=JSON.parse(text);
+  const arr=Array.isArray(data)?data:(data&&Array.isArray(data.history)?data.history:null);
+  if(!arr)throw new Error('未找到记录数组');
+  return arr.filter(r=>r&&typeof r==='object'&&typeof r.id==='string'&&Array.isArray(r.cards)&&typeof r.ts==='number');
+}
+function mergeBackup(arr){
+  const list=loadHistory(),ids=new Set(list.map(r=>r.id));
+  let added=0,dupes=0;
+  arr.forEach(r=>{if(ids.has(r.id)){dupes++;return}list.push(r);ids.add(r.id);added++});
+  list.sort((a,b)=>b.ts-a.ts);
+  while(list.length>HMAX)list.pop();
+  saveHistory(list);
+  renderHistory();
+  return {added,dupes};
+}
+historyExport.onclick=()=>{
+  const list=loadHistory();
+  if(!list.length)return;
+  const text=backupPayload();
+  try{
+    const url=URL.createObjectURL(new Blob([text],{type:'application/json;charset=utf-8'}));
+    const a=document.createElement('a'),d=new Date(),p=n=>String(n).padStart(2,'0');
+    a.href=url;a.download='jinglingxia-history-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }catch(e){}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).catch(()=>{});
+  alert('已导出 '+list.length+' 条抽牌记录：备份文件已下载，同时已复制到剪贴板。');
+};
+const importOv=document.getElementById('importOv'), importText=document.getElementById('importText'), importMsg=document.getElementById('importMsg');
+function openImport(){importText.value='';importMsg.textContent='';importOv.hidden=false;importText.focus();buzz(9);}
+function closeImport(){importOv.hidden=true;}
+historyImport.onclick=openImport;
+document.getElementById('importClose').onclick=closeImport;
+document.getElementById('importPick').onclick=()=>historyFile.click();
+historyFile.onchange=()=>{
+  const f=historyFile.files&&historyFile.files[0];
+  if(!f)return;
+  const reader=new FileReader();
+  reader.onload=()=>{importText.value=String(reader.result||'');importMsg.textContent='已读取 '+f.name+'，点「确认导入」完成合并。'};
+  reader.onerror=()=>{importMsg.textContent='文件读取失败，请重试或直接粘贴 JSON。'};
+  reader.readAsText(f);
+  historyFile.value='';
+};
+document.getElementById('importOk').onclick=()=>{
+  try{
+    const arr=parseBackup(importText.value.trim());
+    const {added,dupes}=mergeBackup(arr);
+    closeImport();
+    alert('导入完成：新增 '+added+' 条，跳过重复 '+dupes+' 条。');
+    buzz(9);
+  }catch(e){
+    importMsg.textContent='无法识别备份内容，请粘贴完整的导出 JSON。';
+  }
 };
 function setHistory(open){
   historyOv.hidden=!open;

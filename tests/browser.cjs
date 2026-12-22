@@ -300,6 +300,32 @@ async function run(browser, url, output) {
     await context.close();
   });
 
+  await test('history export and import round-trip with dedupe',async()=>{
+    const {page,context}=await reading({spread:'1'});
+    await pick(page,['M01']);await flip(page);
+    const original=await history(page);
+    await page.locator('#historyBtn').click();
+    page.on('dialog',d=>d.accept());
+    const [download]=await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('#historyExport').click()
+    ]);
+    const payload=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
+    assert.equal(payload.version,1);
+    assert.deepEqual(payload.history,original);
+    await page.locator('#historyClear').click();
+    assert.deepEqual(await history(page),[]);
+    await page.locator('#historyImport').click();
+    await page.locator('#importText').fill(JSON.stringify(payload));
+    await page.locator('#importOk').click();
+    assert.deepEqual(await history(page),original);
+    await page.locator('#historyImport').click();
+    await page.locator('#importText').fill(JSON.stringify(payload));
+    await page.locator('#importOk').click();
+    assert.equal((await history(page)).length,original.length);
+    await context.close();
+  });
+
   await test('history uses the bottom navigation and count follows the last record in the scroller',async()=>{
     const {page,context}=await reading();
     const records=Array.from({length:20},(_,i)=>({id:'test-'+i,ts:Date.now()-i*60000,spread:'1',cards:[{key:'M01',cn:'I · 魔术师',rev:false}]}));

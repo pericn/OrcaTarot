@@ -131,11 +131,32 @@ setTimeout(()=>{if(!document.getElementById('appLoading').hidden){document.getEl
 <div id="historyOv" hidden>
   <div class="hd-head">
     <p class="sh-title">抽牌记录</p>
+  </div>
+  <div class="hd-tools">
+    <button class="btn" id="historyExport" hidden>导出历史</button>
+    <button class="btn" id="historyImport">导入历史</button>
     <button class="btn danger" id="historyClear" hidden>清空记录</button>
+    <input type="file" id="historyFile" accept="application/json,.json" hidden>
   </div>
   <div class="hd-scroll" id="historyScroll">
     <div class="hd-list" id="historyList"></div>
     <p class="hd-count" id="historyCount"></p>
+  </div>
+</div>
+
+<!-- 备份迁移：粘贴 JSON 或选择文件，与本机记录合并 -->
+<div id="importOv" role="dialog" aria-modal="true" aria-labelledby="importTitle" hidden>
+  <div class="update-card import-card">
+    <button class="gd-close" id="importClose" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="assets/icons.svg#close"/></svg></button>
+    <p class="gd-kicker">鲸灵匣 · 备份迁移</p>
+    <h2 id="importTitle">导入抽牌记录</h2>
+    <p class="up-note">粘贴备份 JSON 或选择备份文件。导入会与本机记录合并，相同记录不会重复；最多保留 100 条。</p>
+    <textarea class="import-text" id="importText" placeholder='{"history":[...]}' spellcheck="false"></textarea>
+    <p class="import-msg" id="importMsg"></p>
+    <div class="import-actions">
+      <button class="btn" id="importPick">选择文件</button>
+      <button class="btn primary" id="importOk">确认导入</button>
+    </div>
   </div>
 </div>
 
