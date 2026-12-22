@@ -944,7 +944,7 @@ async function run(browser, url, output) {
 
   await test('spread chooser has 6 spreads; seasons uses per-suit pools, quincunx layout, locks minor toggle, and shares quincunx',async()=>{
     const {page,context}=await reading({minor:true,rev:true,spread:'3'});
-    await page.evaluate(()=>{Math.random=()=>.1;});
+    await page.evaluate(()=>{window.__origRandom=Math.random;Math.random=()=>.1;});
     await page.locator('#spreadInd').click();
     assert.equal(await page.locator('.sp-head').count(),6);
     assert.equal(await page.locator('.sp-head').nth(0).innerText(),'');
@@ -1003,6 +1003,13 @@ async function run(browser, url, output) {
     await pickOne('M10');
     assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 1 / 5 · 圣杯·水'));
     keys=await poolKeys();assert.equal(keys.length,14);assert.ok(keys.every(k=>k.startsWith('cup_')));
+    await page.setViewportSize({width:1440,height:900});await page.waitForTimeout(100);
+    const fanMid=await page.evaluate(()=>{
+      const rs=[...document.querySelectorAll('.fcard')].filter(el=>getComputedStyle(el).visibility==='visible').map(el=>el.getBoundingClientRect());
+      return (Math.min(...rs.map(r=>r.left))+Math.max(...rs.map(r=>r.right)))/2;
+    });
+    assert.ok(Math.abs(fanMid-720)<=25,'14-card fan must be centered at 1440px, got '+fanMid);
+    await page.setViewportSize({width:390,height:844});await page.waitForTimeout(80);
     await pickOne('cup_01');
     assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 2 / 5 · 金币·土'));
     keys=await poolKeys();assert.equal(keys.length,14);assert.ok(keys.every(k=>k.startsWith('coin_')));
@@ -1030,7 +1037,7 @@ async function run(browser, url, output) {
     assert.equal(rec.cards[0].rev,true);assert.equal(rec.cards[0].uprighted,true);
     if(output)await page.screenshot({path:path.join(output,'seasons-reveal.png'),fullPage:true});
 
-    await page.evaluate(()=>{window.drawn=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){window.drawn.push(t);return f.call(this,t,...a)}});
+    await page.evaluate(()=>{if(window.__origRandom)Math.random=window.__origRandom;window.drawn=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){window.drawn.push(t);return f.call(this,t,...a)}});
     await page.locator('#shareBtn').click();await page.locator('#shareOv').waitFor({state:'visible'});
     const drawn=await page.evaluate(()=>window.drawn);
     for(const pos of ['核心','圣杯·水','金币·土','权杖·火','宝剑·风'])assert.ok(drawn.includes(pos),'share missing '+pos);
@@ -1060,7 +1067,7 @@ async function run(browser, url, output) {
 
   await test('year wheel uses 22 majors, 12-hour clock geometry, focus panel, list, reveal-all, no hidden/extra, history and clock share',async()=>{
     const {page,context}=await reading({minor:true,rev:true,spread:'year'});
-    await page.evaluate(()=>{Math.random=()=>.1;});
+    await page.evaluate(()=>{window.__origRandom=Math.random;Math.random=()=>.1;});
     assert.equal(await page.locator('.fcard').count(),22);
     assert.ok(await page.locator('.fcard').evaluateAll(els=>els.every(e=>/^M\d\d$/.test(e.dataset.key))));
     assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 0 / 12 · 1月'));
@@ -1136,7 +1143,7 @@ async function run(browser, url, output) {
     if(output)await page.screenshot({path:path.join(output,'year-reveal-dark.png'),fullPage:true});
     await page.locator('#themeBtn').click();
 
-    await page.evaluate(()=>{window.drawn=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){window.drawn.push(t);return f.call(this,t,...a)}});
+    await page.evaluate(()=>{if(window.__origRandom)Math.random=window.__origRandom;window.drawn=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){window.drawn.push(t);return f.call(this,t,...a)}});
     await page.locator('#shareBtn').click();await page.locator('#shareOv').waitFor({state:'visible'});
     const drawn=await page.evaluate(()=>window.drawn);
     assert.ok(drawn.includes('年轮牌阵'));

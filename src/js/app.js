@@ -211,9 +211,11 @@ const STEP=52;
 let cardWidth=100;
 function updateFan(){
   if(drawSection.hidden||spread==='bday')return;
-  const W=fanWrap.clientWidth, sl=fanWrap.scrollLeft, c=sl+W/2;
-  const first=Math.max(0,Math.floor((sl-90)/STEP));
-  const last=Math.min(fanPool.length-1,Math.ceil((sl+W+90)/STEP));
+  const W=fanWrap.clientWidth, sl=fanWrap.scrollLeft;
+  const trackW=(fanPool.length-1)*STEP+cardWidth, pad=Math.max(0,(W-trackW)/2);
+  const c=sl+W/2-pad;
+  const first=Math.max(0,Math.floor((sl-pad-90)/STEP));
+  const last=Math.min(fanPool.length-1,Math.ceil((sl-pad+W+90)/STEP));
   const dipMax=Math.max(48,fanWrap.clientHeight*0.30);
   for(const i of fanVisible){if(i<first||i>last)fanCards[i].style.visibility='hidden';}
   fanVisible=[];
@@ -255,7 +257,8 @@ fanWrap.addEventListener('keydown',e=>{
   focusFan(index);
 });
 function focusFan(index){
-  fanWrap.scrollLeft=Math.max(0,index*STEP+cardWidth/2-fanWrap.clientWidth/2);
+  const trackW=(fanPool.length-1)*STEP+cardWidth, pad=Math.max(0,(fanWrap.clientWidth-trackW)/2);
+  fanWrap.scrollLeft=Math.max(0,pad+index*STEP+cardWidth/2-fanWrap.clientWidth/2);
   updateFan();fanCards[index].focus({preventScroll:true});
 }
 window.addEventListener('resize',()=>{
