@@ -82,16 +82,28 @@ def build(output):
                 # Keep the full-resolution artwork in source; ship sizes for
                 # iOS home screens and browser tabs instead of the large master.
                 with Image.open(path) as original:
-                    for size, name in [(180, relative), (32, 'assets/favicon-orca-engraved.png')]:
+                    master = original.convert('RGB')
+                    def sized_icon(size):
                         # Leave room for the OS corner mask around the tail.
                         artwork_size = round(size * .9)
-                        artwork = original.convert('RGB').resize((artwork_size, artwork_size), Image.Resampling.LANCZOS)
+                        artwork = master.resize((artwork_size, artwork_size), Image.Resampling.LANCZOS)
                         icon = Image.new('RGB', (size, size), '#fcfcfa')
                         offset = (size - artwork_size) // 2
                         icon.paste(artwork, (offset, offset))
+                        return icon
+                    for size, name in [(180, relative), (32, 'assets/favicon-orca-engraved.png')]:
                         buf = io.BytesIO()
-                        icon.save(buf, 'PNG', optimize=True)
+                        sized_icon(size).save(buf, 'PNG', optimize=True)
                         replacements[name] = asset(name, buf.getvalue())
+                    # Canonical root paths for platforms that ignore <link> tags
+                    # (iOS home-screen cache, link previews, browser fallbacks).
+                    buf = io.BytesIO()
+                    sized_icon(180).save(buf, 'PNG', optimize=True)
+                    write('apple-touch-icon.png', buf.getvalue())
+                    write('apple-touch-icon-precomposed.png', buf.getvalue())
+                    buf = io.BytesIO()
+                    sized_icon(180).save(buf, 'ICO', sizes=[(16, 16), (32, 32), (48, 48)])
+                    write('favicon.ico', buf.getvalue())
             else:
                 replacements[relative] = asset(relative, path.read_bytes())
 

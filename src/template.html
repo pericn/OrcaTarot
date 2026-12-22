@@ -8,8 +8,9 @@
 <meta name="apple-mobile-web-app-title" content="鲸灵匣">
 <meta name="theme-color" content="#fcfcfa">
 <title>鲸灵匣 · Tarot de Marseille</title>
-<link rel="icon" href="assets/favicon-orca-engraved.png" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="assets/app-icon-orca-engraved.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-orca-engraved.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
 <link rel="preload" href="assets/fonts/orca-woodblock.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{const saved=localStorage.getItem('lx-theme');document.documentElement.dataset.theme=(saved==='light'||saved==='dark')?saved:(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{};const atlas=document.createElement('link');atlas.rel='preload';atlas.as='image';atlas.href=document.documentElement.dataset.theme==='dark'?'assets/whale-breath-dark-strip.png':'assets/whale-breath-strip.png';document.head.append(atlas);</script>
 <style>
@@ -17,8 +18,8 @@
 html{background:#fcfcfa;color:#252834}
 .app-loading{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 24px max(56px,env(safe-area-inset-bottom));background:#fcfcfa;color:#252834}
 .whale-breath{width:min(320px,78vw);aspect-ratio:1;background-image:url('assets/whale-breath-strip.png');background-size:1000% 100%;background-repeat:no-repeat;background-position:0% 0%;animation:none}
-.app-loading p{margin:30px 0 0;font:400 18px/1.8 OrcaWoodblock,'Songti SC',serif;letter-spacing:2px}
-.app-loading a{color:inherit;font:14px/1.6 serif;margin-top:16px}
+.app-loading p{margin:30px 0 0;font:400 18px/1.8 OrcaWoodblock,serif;letter-spacing:2px}
+.app-loading a{color:inherit;font:400 14px/1.6 OrcaWoodblock,serif;margin-top:16px}
 .app-loading[hidden],.app-loading [hidden]{display:none}
 [data-theme=dark] .app-loading{background:#19213d;color:#f4f3ed}
 [data-theme=dark] .whale-breath{background-image:url('assets/whale-breath-dark-strip.png')}

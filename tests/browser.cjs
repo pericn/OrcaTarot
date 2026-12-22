@@ -326,6 +326,88 @@ async function run(browser, url, output) {
     await context.close();
   });
 
+  await test('visible text uses supplied web fonts across all new UI surfaces',async()=>{
+    const {page,context}=await reading();
+    if(await page.locator('#updateOv').isVisible())await page.locator('#updOk').click();
+    const audit=async(label)=>{
+      const bad=await page.evaluate(()=>{
+        const out=[];
+        for(const el of document.querySelectorAll('*')){
+          // Question input deliberately stays on system-ui while typing: the
+          // question woodblock subsets are loaded on demand only after submit.
+          if(el.id==='questionInput')continue;
+          if(el.closest('[hidden]'))continue;
+          const cs=getComputedStyle(el);
+          if(cs.display==='none'||cs.visibility==='hidden')continue;
+          const ownText=[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join('');
+          const value=(el.tagName==='TEXTAREA'||el.tagName==='INPUT')?(el.value||el.placeholder||''):'';
+          if(!ownText&&!value)continue;
+          const ff=cs.fontFamily;
+          if(ff.includes('OrcaWoodblock')||ff.includes('OrcaQuestionWoodblock'))continue;
+          out.push({tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,40),ff,text:(ownText||value).slice(0,24)});
+        }
+        return out;
+      });
+      assert.deepEqual(bad,[],label+': '+JSON.stringify(bad));
+    };
+    await audit('home');
+    await page.locator('#spreadInd').click();await audit('spread picker');await page.locator('#spreadClose').click();
+    await page.locator('#historyBtn').click();await audit('history');
+    await page.locator('#historyImport').click();
+    await page.locator('#importText').fill('{"app":"OrcaTarot","history":[]}');
+    await audit('import dialog');
+    await page.locator('#importClose').click();
+    await page.locator('#drawBtn').click();
+    await openQuestion(page);
+    await page.locator('#questionInput').fill('测试问题');
+    await audit('question dialog');
+    const loadingLink=await page.locator('#loadingRetry').evaluate(el=>getComputedStyle(el).fontFamily);
+    assert.ok(loadingLink.includes('OrcaWoodblock'),'loading retry link: '+loadingLink);
+    assert.equal(await page.evaluate(()=>document.fonts.check('16px OrcaWoodblock')),true);
+    await context.close();
+  });
+
+  await test('spread rows keep breathing room below their top divider',async()=>{
+    const {page,context}=await reading();
+    const home=await page.evaluate(()=>{
+      const divider=document.querySelector('header.top').getBoundingClientRect().bottom;
+      const tools=document.querySelector('.reading-tools');
+      const ind=document.querySelector('#spreadInd').getBoundingClientRect().top;
+      return {padding:parseFloat(getComputedStyle(tools).paddingTop),ind:ind-divider};
+    });
+    assert.ok(home.padding>=20,'top divider to spread indicator: '+JSON.stringify(home));
+    assert.ok(home.ind>=24,'top divider to spread icon: '+JSON.stringify(home));
+    await page.locator('#spreadInd').click();
+    await page.waitForTimeout(450);
+    const sheet=await page.evaluate(()=>{
+      const top=document.querySelector('.sh-sheet').getBoundingClientRect().top;
+      const title=document.querySelector('#spreadTitle').getBoundingClientRect().top;
+      return title-top;
+    });
+    assert.ok(sheet>=26,'sheet top border to title: '+sheet);
+    await context.close();
+  });
+
+  await test('site icons are orca everywhere with no legacy sun asset',async()=>{
+    const {page,context}=await reading();
+    const links=await page.evaluate(()=>[...document.querySelectorAll('link[rel*="icon"]')].map(l=>({rel:l.rel,href:l.getAttribute('href'),sizes:l.getAttribute('sizes')})));
+    assert.ok(links.some(l=>l.rel.includes('apple-touch-icon')),'missing apple-touch-icon link');
+    assert.ok(links.some(l=>l.href==='favicon.ico'),'missing favicon.ico link');
+    const url=path=>new URL(path,page.url()).href;
+    for(const path of ['favicon.ico','apple-touch-icon.png','apple-touch-icon-precomposed.png']){
+      const res=await page.request.get(url(path));
+      assert.equal(res.status(),200,'missing root icon '+path);
+      assert.ok((res.headers()['content-type']||'').startsWith('image/'),'bad icon content type '+path);
+    }
+    const manifest=await (await page.request.get(url('manifest.json'))).json();
+    assert.ok(!Object.keys(manifest.files).some(k=>/^assets\/app-icon\.[0-9a-f]+\.png$/.test(k)),'legacy sun icon still shipped');
+    assert.ok(manifest.files['favicon.ico']&&manifest.files['apple-touch-icon.png'],'canonical icons missing from manifest');
+    const touch=await page.request.get(url('apple-touch-icon.png'));
+    const linked=await page.request.get(url(links.find(l=>l.rel.includes('apple-touch-icon')).href));
+    assert.ok((await linked.body()).equals(await touch.body()),'apple-touch-icon link must serve the canonical orca icon');
+    await context.close();
+  });
+
   await test('history uses the bottom navigation and count follows the last record in the scroller',async()=>{
     const {page,context}=await reading();
     const records=Array.from({length:20},(_,i)=>({id:'test-'+i,ts:Date.now()-i*60000,spread:'1',cards:[{key:'M01',cn:'I · 魔术师',rev:false}]}));
