@@ -1147,6 +1147,7 @@ async function run(browser, url, output) {
     await page.locator('#shareBtn').click();await page.locator('#shareOv').waitFor({state:'visible'});
     const drawn=await page.evaluate(()=>window.drawn);
     assert.ok(drawn.includes('年轮牌阵'));
+    assert.equal(drawn.includes(new Date().getFullYear()+' 年'),false);
     for(let i=1;i<=12;i++)assert.ok(drawn.includes(i+'月'),'year share missing '+i+'月');
     if(output)fs.writeFileSync(path.join(output,'year-share.png'),Buffer.from((await page.locator('#shareImg').getAttribute('src')).split(',')[1],'base64'));
     await page.locator('#shareClose').click();
@@ -1159,6 +1160,7 @@ async function run(browser, url, output) {
     await page.locator('.hd-share').first().click();await page.locator('#shareOv').waitFor({state:'visible'});
     const redrawn=await page.evaluate(()=>window.drawn);
     assert.ok(redrawn.includes('年轮牌阵'));
+    assert.equal(redrawn.includes(new Date().getFullYear()+' 年'),false);
     for(let i=1;i<=12;i++)assert.ok(redrawn.includes(i+'月'),'year reshare missing '+i+'月');
     await page.locator('#shareClose').click();
     await context.close();

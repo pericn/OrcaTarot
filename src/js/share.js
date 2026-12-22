@@ -131,9 +131,7 @@ function compose(cards,ts,question='',spread=''){
     g.save();g.strokeStyle=LINE;g.lineWidth=1;g.globalAlpha=.35;
     g.beginPath();g.arc(cx,cy,wheelR,0,Math.PI*2);g.stroke();g.restore();
     g.fillStyle=INK;g.font='24px '+SERIF;
-    g.fillText('年轮牌阵',cx,cy-14);
-    g.fillStyle=SOFT;g.font='16px '+SERIF;
-    g.fillText(d.getFullYear()+' 年',cx,cy+18);
+    g.fillText('年轮牌阵',cx,cy);
     shown.forEach((c,i)=>{
       const rad=(i*30-90)*Math.PI/180;
       const x=cx+Math.cos(rad)*wheelR-wheelCW/2;
