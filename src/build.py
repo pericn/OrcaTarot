@@ -67,7 +67,9 @@ def build(output):
             if relative in ['assets/whale-breath-strip.png','assets/whale-breath-dark-strip.png']:
                 with Image.open(path) as original:
                     artwork=original.convert('RGBA')
-                    if artwork.height>320:artwork=artwork.resize((8*320,320),Image.Resampling.LANCZOS)
+                    if artwork.height>320:
+                        frames=max(1,round(artwork.width/artwork.height))
+                        artwork=artwork.resize((frames*320,320),Image.Resampling.LANCZOS)
                     buf=io.BytesIO();artwork.save(buf,'WEBP',lossless=True,method=6)
                     replacements[relative]=asset(str(Path(relative).with_suffix('.webp')),buf.getvalue())
             elif relative == 'assets/app-icon-orca-dark.png':

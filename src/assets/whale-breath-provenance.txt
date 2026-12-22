@@ -1,6 +1,7 @@
 Whale surfacing/breathing stop-motion sprite, approved in the dedicated loading design conversation on 2026-10-27.
 Generated using the built-in imagegen with the existing OrcaTarot woodcut whale as a style reference; eight distinct anatomical poses, mechanically cut and aligned to the waterline.
-Final strip: 3552 × 444 RGBA, eight 444 × 444 frames, 400 ms each, 3.2 seconds per cycle.
+Final strip (updated 2026-12-22): 4440 × 444 RGBA, ten 444 × 444 frames, 2.4 seconds per cycle with unhurried above-water breathing cadence (200/240/240/260/300/260/240/220/220/220 ms). Two genuine woodcut in-between frames were generated from the approved poses and inserted around peak exhalation (frame 4: rising medium spout between frames 3 and 5; frame 6: softening/dispersing mist between frames 5 and 7), preserving all eight original frames untouched.
+Original 8-frame strip (2026-10-27): 3552 × 444 RGBA, eight 444 × 444 frames.
 Generation prompt:
 
 Use case: illustration-story.

@@ -4,3 +4,5 @@ The dark atlas retains eight poses and order. Mechanically packed from eight equ
 Prompts and full generated originals are kept in the local work/dark-performance review directory.
 
 2026-10-27 refinement: regenerated the dark logo from the light geometry master with flatter matte pigments, fewer glossy highlights and a simple two-stroke wave. Build centers a 224px thumbnail on a 256px transparent canvas to match the light edition’s visible size. Existing eight-frame dark atlas is unchanged. Built-in imagegen prompt is retained in local work/serif-performance/logo-prompt.md.
+
+2026-12-22 pacing update: expanded the dark loading atlas to ten 272 × 272 frames (2720 × 272 RGBA), inserting matching dark-palette editions of the two new surfaced breathing in-between frames (rising medium spout and softening/dispersing mist) generated with built-in imagegen against #19213d navy and matted cleanly to RGBA, keeping all eight original dark frames untouched.
