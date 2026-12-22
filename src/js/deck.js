@@ -18,13 +18,21 @@ Object.keys(SUITS).forEach(s=>{
   Object.keys(RANKS).forEach(r=>{
     const pip=parseInt(r,10);
     const cn=pip?(PIP_NUM[r]+' · '+SUITS[s]):(SUITS[s]+' '+RANKS[r]);  // 数字牌罗马编号，宫廷牌无编号
-    DECK.push({key:s+'_'+r,cn,num:pip||null,major:false});
+    DECK.push({key:s+'_'+r,cn,num:pip||null,major:false,suit:s});
   });
 });
 const BIRTHDAY_POSITIONS=['年','月','日','业力','流年'];
+const SEASONS_SLOTS=[
+  {key:'center',position:'核心',short:'核',area:'center',pool:'major',hint:'核心 · 大阿尔卡纳'},
+  {key:'cup',position:'圣杯·水',short:'水',area:'tl',pool:'cup',hint:'圣杯·水'},
+  {key:'coin',position:'金币·土',short:'土',area:'bl',pool:'coin',hint:'金币·土'},
+  {key:'wand',position:'权杖·火',short:'火',area:'br',pool:'wand',hint:'权杖·火'},
+  {key:'sword',position:'宝剑·风',short:'风',area:'tr',pool:'sword',hint:'宝剑·风'}
+];
+const YEAR_POSITIONS=Array.from({length:12},(_,i)=>(i+1)+'月');
 function toDigit(n){while(n>9)n=dsum(n);return n;}
 const dsum=n=>String(n).split('').reduce((a,c)=>a+ +c,0);
 function toMajor(n){while(n>21)n=dsum(n);return DECK[n];}   // <=21 分界，超过则各位再相加
 
 
-export { DECK, MAJOR_NUM, BIRTHDAY_POSITIONS, dsum, toMajor, toDigit };
+export { DECK, MAJOR_NUM, BIRTHDAY_POSITIONS, SEASONS_SLOTS, YEAR_POSITIONS, dsum, toMajor, toDigit };

@@ -942,6 +942,221 @@ async function run(browser, url, output) {
     await context.close();
   });
 
+  await test('spread chooser has 6 spreads; seasons uses per-suit pools, quincunx layout, locks minor toggle, and shares quincunx',async()=>{
+    const {page,context}=await reading({minor:true,rev:true,spread:'3'});
+    await page.evaluate(()=>{Math.random=()=>.1;});
+    await page.locator('#spreadInd').click();
+    assert.equal(await page.locator('.sp-head').count(),6);
+    assert.equal(await page.locator('.sp-head').nth(0).innerText(),'');
+    assert.equal(await page.locator('.sp-head').nth(1).innerText(),'');
+    assert.equal(await page.locator('.sp-head').nth(2).innerText(),'');
+    assert.equal((await page.locator('#bdayHead').innerText()).trim(),'生日牌阵');
+    assert.equal((await page.locator('#seasonsHead').innerText()).trim(),'四季牌阵');
+    assert.equal((await page.locator('#yearHead').innerText()).trim(),'年轮牌阵');
+    await page.locator('#seasonsHead').click();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('lx-prefs')).spread),'seasons');
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('lx-prefs')).minor),true);
+    await page.locator('#spreadInd').click();
+    assert.equal(await page.locator('#tMinor').isDisabled(),true);
+    await page.locator('#spreadClose').click();
+
+    const poolKeys=()=>page.locator('.fcard').evaluateAll(els=>els.map(e=>e.dataset.key));
+    const checkQuincunx=async(selector)=>{
+      for(const [width,height] of [[320,568],[390,844],[430,932],[844,390],[1440,900]]){
+        await page.setViewportSize({width,height});await page.waitForTimeout(80);
+        const res=await page.evaluate(sel=>{
+          const map={};
+          for(const el of document.querySelectorAll(sel)){
+            const r=el.getBoundingClientRect();
+            map[el.dataset.area]={l:r.left,r:r.right,t:r.top,b:r.bottom,cx:(r.left+r.right)/2,cy:(r.top+r.bottom)/2};
+          }
+          const areas=Object.keys(map);
+          let overlap=false;
+          for(let i=0;i<areas.length;i++)for(let j=i+1;j<areas.length;j++){
+            const a=map[areas[i]],b=map[areas[j]];
+            if(a.l<b.r-1&&a.r>b.l+1&&a.t<b.b-1&&a.b>b.t+1)overlap=true;
+          }
+          return {map,overlap,overflow:document.documentElement.scrollWidth>innerWidth};
+        },selector);
+        assert.equal(res.overflow,false,'overflow at '+width+'x'+height);
+        assert.equal(res.overlap,false,'overlap at '+width+'x'+height+': '+JSON.stringify(res.map));
+        const m=res.map;
+        assert.ok(m.tl.cx<m.center.cx&&m.center.cx<m.tr.cx,'horizontal center order at '+width+'x'+height);
+        assert.ok(m.bl.cx<m.center.cx&&m.center.cx<m.br.cx,'bottom horizontal order at '+width+'x'+height);
+        assert.ok(m.tl.cy<m.center.cy&&m.center.cy<m.bl.cy,'left vertical order at '+width+'x'+height);
+        assert.ok(m.tr.cy<m.center.cy&&m.center.cy<m.br.cy,'right vertical order at '+width+'x'+height);
+      }
+      await page.setViewportSize({width:390,height:844});await page.waitForTimeout(80);
+    };
+
+    assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 0 / 5 · 核心 · 大阿尔卡纳'));
+    let keys=await poolKeys();assert.equal(keys.length,22);assert.ok(keys.every(k=>/^M\d\d$/.test(k)));
+    await checkQuincunx('#slots .slot');
+    if(output)await page.screenshot({path:path.join(output,'seasons-draw.png')});
+
+    const pickOne=async key=>{
+      const card=page.locator('#fanTrack .fcard[data-key="'+key+'"]');
+      await card.evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));
+      await card.dispatchEvent('click');
+      await page.waitForTimeout(510);
+    };
+    await pickOne('M10');
+    assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 1 / 5 · 圣杯·水'));
+    keys=await poolKeys();assert.equal(keys.length,14);assert.ok(keys.every(k=>k.startsWith('cup_')));
+    await pickOne('cup_01');
+    assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 2 / 5 · 金币·土'));
+    keys=await poolKeys();assert.equal(keys.length,14);assert.ok(keys.every(k=>k.startsWith('coin_')));
+    await pickOne('coin_09');
+    assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 3 / 5 · 权杖·火'));
+    keys=await poolKeys();assert.equal(keys.length,14);assert.ok(keys.every(k=>k.startsWith('wand_')));
+    await pickOne('wand_01');
+    assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 4 / 5 · 宝剑·风'));
+    keys=await poolKeys();assert.equal(keys.length,14);assert.ok(keys.every(k=>k.startsWith('sword_')));
+    await pickOne('sword_01');
+    await page.locator('#reveal').waitFor({state:'visible'});
+    await page.locator('#rvRow').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
+    await checkQuincunx('#rvRow .rcard');
+
+    await flip(page);
+    assert.deepEqual(await page.locator('#rvRow .rposition').allTextContents(),['核心','圣杯·水','金币·土','权杖·火','宝剑·风']);
+    assert.equal(await page.locator('#rvRow .rcard[data-area="bl"] .rname').innerText(),'VIIII · 钱币');
+    assert.equal(await page.locator('#rvHidden').isVisible(),false);
+    assert.equal(await page.locator('.wheel-action').count(),0);
+    await page.locator('#rvRow .rcard[data-area="center"] .straighten').click();
+    await page.waitForTimeout(400);
+    const rec=(await history(page))[0];
+    assert.equal(rec.spread,'seasons');
+    assert.equal(rec.cards.length,5);
+    assert.equal(rec.cards[0].rev,true);assert.equal(rec.cards[0].uprighted,true);
+    if(output)await page.screenshot({path:path.join(output,'seasons-reveal.png'),fullPage:true});
+
+    await page.evaluate(()=>{window.drawn=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){window.drawn.push(t);return f.call(this,t,...a)}});
+    await page.locator('#shareBtn').click();await page.locator('#shareOv').waitFor({state:'visible'});
+    const drawn=await page.evaluate(()=>window.drawn);
+    for(const pos of ['核心','圣杯·水','金币·土','权杖·火','宝剑·风'])assert.ok(drawn.includes(pos),'share missing '+pos);
+    assert.ok(drawn.includes('VIIII · 钱币'));
+    if(output)fs.writeFileSync(path.join(output,'seasons-share.png'),Buffer.from((await page.locator('#shareImg').getAttribute('src')).split(',')[1],'base64'));
+    await page.locator('#shareClose').click();
+
+    await page.locator('#historyBtn').click();
+    assert.equal((await page.locator('.hd-spread').first().innerText()).trim(),'四季牌阵');
+    await page.waitForFunction(()=>[...document.querySelectorAll('.hd-item:first-child .hd-thumb img')].every(img=>!img.hidden&&img.complete&&img.naturalWidth>0));
+    await page.evaluate(()=>window.drawn=[]);
+    await page.locator('.hd-share').first().click();await page.locator('#shareOv').waitFor({state:'visible'});
+    const redrawn=await page.evaluate(()=>window.drawn);
+    for(const pos of ['核心','圣杯·水','金币·土','权杖·火','宝剑·风'])assert.ok(redrawn.includes(pos),'reshare missing '+pos);
+    await page.locator('#shareClose').click();
+
+    // Switching back to a regular spread restores minor toggle & preference.
+    await page.locator('#drawBtn').click();
+    await page.locator('#spreadInd').click();
+    await page.locator('.sp-row[data-s="3"] .sp-head').click();
+    assert.equal(await page.locator('.fcard').count(),78);
+    await page.locator('#spreadInd').click();
+    assert.equal(await page.locator('#tMinor').isDisabled(),false);
+    assert.equal(await page.locator('#tMinor').isChecked(),true);
+    await context.close();
+  });
+
+  await test('year wheel uses 22 majors, 12-hour clock geometry, focus panel, list, reveal-all, no hidden/extra, history and clock share',async()=>{
+    const {page,context}=await reading({minor:true,rev:true,spread:'year'});
+    await page.evaluate(()=>{Math.random=()=>.1;});
+    assert.equal(await page.locator('.fcard').count(),22);
+    assert.ok(await page.locator('.fcard').evaluateAll(els=>els.every(e=>/^M\d\d$/.test(e.dataset.key))));
+    assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 0 / 12 · 1月'));
+    await page.locator('#spreadInd').click();
+    assert.equal(await page.locator('#tMinor').isDisabled(),true);
+    await page.locator('#spreadClose').click();
+    if(output)await page.screenshot({path:path.join(output,'year-draw.png')});
+
+    const chosen=['M00','M01','M02','M03','M04','M05','M06','M07','M08','M09','M11','M10'];
+    await pick(page,chosen);
+    await page.locator('#rvRow').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
+    assert.equal(await page.locator('#rvRow .rcard').count(),12);
+    assert.deepEqual(await page.locator('#rvRow .rposition').allTextContents(),Array.from({length:12},(_,i)=>(i+1)+'月'));
+
+    for(const [width,height] of [[320,568],[390,844],[430,932],[844,390],[1440,900]]){
+      await page.setViewportSize({width,height});await page.waitForTimeout(80);
+      const geo=await page.evaluate(()=>{
+        const boxes=[...document.querySelectorAll('#rvRow .rcard')].map((el,i)=>{
+          const r=el.getBoundingClientRect();
+          return {i,l:r.left,r:r.right,t:r.top,b:r.bottom,cx:(r.left+r.right)/2,cy:(r.top+r.bottom)/2};
+        });
+        let overlap=null;
+        for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+          const a=boxes[i],b=boxes[j];
+          if(a.l<b.r-0.5&&a.r>b.l+0.5&&a.t<b.b-0.5&&a.b>b.t+0.5)overlap=[i,j,a,b];
+        }
+        return {boxes,overlap,overflow:document.documentElement.scrollWidth>innerWidth};
+      });
+      assert.equal(geo.overflow,false,'year overflow at '+width+'x'+height);
+      assert.equal(geo.overlap,null,'year overlap at '+width+'x'+height+': '+JSON.stringify(geo.overlap));
+      const b=geo.boxes;
+      assert.ok(b.every((x,i)=>i===0||b[0].cy<x.cy),'1月 must be topmost at '+width+'x'+height);
+      assert.ok(b.every((x,i)=>i===6||b[6].cy>x.cy),'7月 must be bottommost at '+width+'x'+height);
+      assert.ok(b.every((x,i)=>i===3||b[3].cx>x.cx),'4月 must be rightmost at '+width+'x'+height);
+      assert.ok(b.every((x,i)=>i===9||b[9].cx<x.cx),'10月 must be leftmost at '+width+'x'+height);
+      assert.ok(Math.abs(b[0].cx-b[6].cx)<2,'1月 & 7月 vertically aligned');
+      assert.ok(Math.abs(b[3].cy-b[9].cy)<2,'4月 & 10月 horizontally aligned');
+    }
+    await page.setViewportSize({width:390,height:844});await page.waitForTimeout(80);
+
+    // Flip 1月 on the wheel, flip 4月 from the list, switch focus back to 1月, straighten 1月.
+    await page.locator('#rvRow .rcard[data-i="0"] .flip').click();
+    await page.waitForTimeout(450);
+    assert.equal(await page.locator('#yearFocus .yf-pos').innerText(),'1月');
+    assert.equal(await page.locator('#yearFocus .yf-name').innerText(),'愚者');
+    assert.equal(await page.locator('#yearList .yl-item').first().locator('.yl-name').innerText(),'愚者');
+    await page.locator('#yearList [data-year-i="3"]').click();
+    await page.waitForTimeout(450);
+    assert.equal(await page.locator('#yearFocus .yf-pos').innerText(),'4月');
+    await page.locator('#rvRow .rcard[data-i="0"] .flip').click();
+    assert.equal(await page.locator('#yearFocus .yf-pos').innerText(),'1月');
+    await page.locator('#yearFocus .straighten').click();
+    assert.ok((await page.locator('#yearFocus .yf-rev').innerText()).includes('逆位（已旋正）'));
+    assert.ok((await page.locator('#yearList .yl-item').first().innerText()).includes('逆位（已旋正）'));
+
+    // Reveal remaining cards via button.
+    assert.equal(await page.locator('#revealAll').isVisible(),true);
+    await page.locator('#revealAll').click();
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator('#rvRow .rcard.flipped').count(),12);
+    assert.equal(await page.locator('#revealAll').isVisible(),false);
+    assert.equal(await page.locator('#rvHidden').isVisible(),false);
+    assert.equal(await page.locator('.wheel-action').count(),0);
+    assert.equal(await page.locator('#shareBtn').isVisible(),true);
+
+    const rec=(await history(page))[0];
+    assert.equal(rec.spread,'year');
+    assert.equal(rec.cards.length,12);
+    assert.deepEqual(rec.cards.map(c=>c.position),Array.from({length:12},(_,i)=>(i+1)+'月'));
+    assert.equal(rec.cards[0].rev,true);assert.equal(rec.cards[0].uprighted,true);
+    if(output)await page.screenshot({path:path.join(output,'year-reveal.png'),fullPage:true});
+    await page.locator('#themeBtn').click();
+    if(output)await page.screenshot({path:path.join(output,'year-reveal-dark.png'),fullPage:true});
+    await page.locator('#themeBtn').click();
+
+    await page.evaluate(()=>{window.drawn=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){window.drawn.push(t);return f.call(this,t,...a)}});
+    await page.locator('#shareBtn').click();await page.locator('#shareOv').waitFor({state:'visible'});
+    const drawn=await page.evaluate(()=>window.drawn);
+    assert.ok(drawn.includes('年轮牌阵'));
+    for(let i=1;i<=12;i++)assert.ok(drawn.includes(i+'月'),'year share missing '+i+'月');
+    if(output)fs.writeFileSync(path.join(output,'year-share.png'),Buffer.from((await page.locator('#shareImg').getAttribute('src')).split(',')[1],'base64'));
+    await page.locator('#shareClose').click();
+
+    await page.locator('#historyBtn').click();
+    assert.equal((await page.locator('.hd-spread').first().innerText()).trim(),'年轮牌阵');
+    assert.equal(await page.locator('.hd-item:first-child .hd-reading-card').count(),12);
+    await page.waitForFunction(()=>[...document.querySelectorAll('.hd-item:first-child .hd-thumb img')].every(img=>!img.hidden&&img.complete&&img.naturalWidth>0));
+    await page.evaluate(()=>window.drawn=[]);
+    await page.locator('.hd-share').first().click();await page.locator('#shareOv').waitFor({state:'visible'});
+    const redrawn=await page.evaluate(()=>window.drawn);
+    assert.ok(redrawn.includes('年轮牌阵'));
+    for(let i=1;i<=12;i++)assert.ok(redrawn.includes(i+'月'),'year reshare missing '+i+'月');
+    await page.locator('#shareClose').click();
+    await context.close();
+  });
+
   assert.deepEqual(errors,[],'Uncaught browser errors');
   const report={passed:reports,failures,errors,limitations};
   if(output)fs.writeFileSync(path.join(output,'browser-report.json'),JSON.stringify(report,null,2));

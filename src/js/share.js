@@ -7,7 +7,7 @@ function diamond(g,x,y,r,color){
   g.fillRect(-r/2,-r/2,r,r);g.restore();
 }
 function drawCard(g,src,rev,x,y,w,h,bg,ink){
-  const img=getLoadedImage(src), r=9;
+  const img=getLoadedImage(src), r=Math.min(9,Math.max(4,Math.round(w*0.08)));
   g.save();
   g.beginPath();
   g.moveTo(x+r,y);
@@ -41,7 +41,7 @@ function drawCard(g,src,rev,x,y,w,h,bg,ink){
   g.closePath();g.stroke();
 }
 /* 生成分享卡：cards 为已翻开的牌（含隐藏牌 hid），ts 为抽卡时间戳（重新分享历史时传入） */
-function compose(cards,ts,question=''){
+function compose(cards,ts,question='',spread=''){
   const dark=document.documentElement.getAttribute('data-theme')==='dark';
   const PAPER=dark?'#19213d':'#fcfcfa', PAPER2=PAPER;
   const INK=dark?'#f4f3ed':'#252834', SOFT=dark?'#d1d7e6':'#505665';
@@ -54,14 +54,19 @@ function compose(cards,ts,question=''){
   const SERIF='OrcaWoodblock,serif';
   const shown=cards||[];
   const n=shown.length;
+  const isSeasons=spread==='seasons'&&n===5;
+  const isYear=spread==='year'&&n===12;
   const cols=Math.min(n,3), rows=Math.ceil(n/3);
   const gap=n===1?0:25;
   const cardW=n===1?300:Math.floor((W-2*M-(cols-1)*gap)/cols);
   const cardH=Math.round(cardW/0.5305);
   const small=cardW<140;
   const nameF=small?'400 17px '+SERIF:'400 20px '+SERIF;
-  const rowH=cardH+100;
-  const areaH=n===0?150:rows*rowH;
+  const rowH=isSeasons?cardH+114:cardH+100;
+  const wheelCW=58, wheelCH=Math.round(wheelCW/0.5305), wheelR=268;
+  const wheelH=2*wheelR+wheelCH+40;
+  const tableH=28+6*34+12;
+  const areaH=isSeasons?(2*rowH+24):(isYear?(wheelH+tableH):(n===0?150:rows*rowH));
   const cv=document.createElement('canvas');cv.width=W;
   const g=cv.getContext('2d');
   const questionFamily=getComputedStyle(document.documentElement).getPropertyValue('--question-font').trim()||'serif';
@@ -98,6 +103,59 @@ function compose(cards,ts,question=''){
   if(n===0){
     g.fillStyle=SOFT;g.font='15px '+SERIF;
     g.fillText('   尚 未 抽 牌   ',W/2,y0+75);
+  }else if(isSeasons){
+    const colX=[M,M+cardW+gap,M+2*(cardW+gap)];
+    const topY=y0+24, midY=y0+24+rowH/2, botY=y0+24+rowH;
+    const coords=[
+      [colX[1],midY],
+      [colX[0],topY],
+      [colX[0],botY],
+      [colX[2],botY],
+      [colX[2],topY]
+    ];
+    const fallbackLabels=['核心','圣杯·水','金币·土','权杖·火','宝剑·风'];
+    shown.forEach((c,i)=>{
+      const [x,cy]=coords[i];
+      g.fillStyle=SOFT;g.font='18px '+SERIF;
+      g.fillText(c.position||fallbackLabels[i],x+cardW/2,cy-16);
+      drawCard(g,IMG[c.key]||IMG.BACK,!!c.rev&&!c.uprighted,x,cy,cardW,cardH,CARDBG,INK);
+      g.fillStyle=SOFT;g.font=nameF;
+      g.fillText(c.cn,x+cardW/2,cy+cardH+29,cardW+10);
+      if(c.rev){
+        g.fillStyle=SOFT;g.font='14px '+SERIF;
+        g.fillText(c.uprighted?'逆位（已旋正）':'逆位',x+cardW/2,cy+cardH+55);
+      }
+    });
+  }else if(isYear){
+    const cx=W/2, cy=y0+24+wheelR+wheelCH/2;
+    g.save();g.strokeStyle=LINE;g.lineWidth=1;g.globalAlpha=.35;
+    g.beginPath();g.arc(cx,cy,wheelR,0,Math.PI*2);g.stroke();g.restore();
+    g.fillStyle=INK;g.font='24px '+SERIF;
+    g.fillText('年轮牌阵',cx,cy-14);
+    g.fillStyle=SOFT;g.font='16px '+SERIF;
+    g.fillText(d.getFullYear()+' 年',cx,cy+18);
+    shown.forEach((c,i)=>{
+      const rad=(i*30-90)*Math.PI/180;
+      const x=cx+Math.cos(rad)*wheelR-wheelCW/2;
+      const y=cy+Math.sin(rad)*wheelR-wheelCH/2;
+      g.fillStyle=SOFT;g.font='14px '+SERIF;
+      g.fillText(c.position||(i+1)+'月',x+wheelCW/2,y-12);
+      drawCard(g,IMG[c.key]||IMG.BACK,!!c.rev&&!c.uprighted,x,y,wheelCW,wheelCH,CARDBG,INK);
+    });
+    const ty0=y0+wheelH;
+    g.strokeStyle=LINE;g.lineWidth=1;g.beginPath();g.moveTo(M,ty0);g.lineTo(W-M,ty0);g.stroke();
+    const leftX=M, rightX=M+322, colW=304;
+    g.textAlign='left';
+    shown.forEach((c,i)=>{
+      const col=i<6?0:1, row=i%6;
+      const bx=col===0?leftX:rightX, by=ty0+34+row*34;
+      g.fillStyle=SOFT;g.font='16px '+SERIF;
+      g.fillText(c.position||(i+1)+'月',bx,by);
+      const state=c.rev?(c.uprighted?' · 逆位（已旋正）':' · 逆位'):'';
+      g.fillStyle=INK;g.font='16px '+SERIF;
+      g.fillText(c.cn+state,bx+50,by,colW-52);
+    });
+    g.textAlign='center';
   }else{
     const totalW=cols*cardW+(cols-1)*gap;
     let x=(W-totalW)/2;
