@@ -519,14 +519,14 @@ async function run(browser, url, output) {
     assert.ok(await page.locator('#loadingText').isVisible());
     assert.equal(await page.locator('#loadingText').innerText(),'让直觉，浮出水面');
     const still=await page.locator('.whale-breath').evaluate(el=>({animation:getComputedStyle(el).animationName,position:getComputedStyle(el).backgroundPositionX}));
-    assert.equal(still.animation,'none');assert.ok(Math.abs(parseFloat(still.position)-14.285714)<.001);
+    assert.equal(still.animation,'none');assert.ok(Math.abs(parseFloat(still.position)-11.111111)<.001);
     release();await navigation;await page.locator('#appLoading').waitFor({state:'hidden'});
     assert.equal(await page.locator('#appShell').getAttribute('aria-busy'),'false');
     assert.equal(await page.locator('.brand-whale').evaluate(img=>img.naturalWidth>0),true);
     await context.close();
   });
 
-  await test('loading shows eight real breath frames, honors saved theme, and stays visible for the one-and-a-half-second complete cycle',async()=>{
+  await test('loading shows ten real breath frames, honors saved theme, and stays visible for the full calm cycle',async()=>{
     const context=await browser.newContext({viewport:{width:402,height:874},colorScheme:'light'});
     await context.addInitScript(()=>{
       localStorage.setItem('lx-theme','dark');
@@ -546,25 +546,25 @@ async function run(browser, url, output) {
     await page.waitForFunction(()=>document.querySelector('#appLoading.is-ready .whale-breath')?.getAnimations().some(a=>a.animationName==='whale-breath'));
     assert.equal((await page.locator('#appLoading').innerText()).trim(),'让直觉，浮出水面');
     assert.equal(await page.locator('#appLoading').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(25, 33, 61)');
-    const hashes=[];
-    for(let frame=0;frame<8;frame++){
-      await page.locator('.whale-breath').evaluate(async(el,frame)=>{
-        const animation=el.getAnimations()[0];animation.pause();animation.currentTime=frame*187.5+20;
+    const hashes=[],sampleTimes=[100,320,560,810,1090,1370,1620,1850,2070,2290];
+    for(let frame=0;frame<10;frame++){
+      await page.locator('.whale-breath').evaluate(async(el,t)=>{
+        const animation=el.getAnimations()[0];animation.pause();animation.currentTime=t;
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-      },frame);
+      },sampleTimes[frame]);
       const snapshot=await page.locator('.whale-breath').evaluate(async el=>{
         const style=getComputedStyle(el),image=new Image();image.src=style.backgroundImage.slice(5,-2);await image.decode();
-        const index=Math.round(parseFloat(style.backgroundPositionX)/100*7),canvas=document.createElement('canvas');canvas.width=image.width/8;canvas.height=image.height;
+        const index=Math.round(parseFloat(style.backgroundPositionX)/100*9),canvas=document.createElement('canvas');canvas.width=image.width/10;canvas.height=image.height;
         canvas.getContext('2d').drawImage(image,index*canvas.width,0,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
         return {index,png:canvas.toDataURL('image/png').split(',')[1]};
       });
       assert.equal(snapshot.index,frame);const png=Buffer.from(snapshot.png,'base64');
       hashes.push(require('node:crypto').createHash('sha256').update(png).digest('hex'));
-      if(output&&[3,5].includes(frame))fs.writeFileSync(path.join(output,'loading-frame-'+frame+'.png'),png);
+      if(output&&[3,4,5].includes(frame))fs.writeFileSync(path.join(output,'loading-frame-'+frame+'.png'),png);
     }
-    assert.equal(new Set(hashes).size,8,'Each frame must show a different drawing');
+    assert.equal(new Set(hashes).size,10,'Each frame must show a different drawing');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    await page.locator('.whale-breath').evaluate(el=>{const a=el.getAnimations()[0];a.currentTime=1500;a.play()});
+    await page.locator('.whale-breath').evaluate(el=>{const a=el.getAnimations()[0];a.currentTime=2400;a.play()});
     release();await navigation;await page.locator('#appLoading').waitFor({state:'hidden'});
     await context.close();
   });
@@ -640,13 +640,13 @@ async function run(browser, url, output) {
     await context.close();
   });
 
-  await test('slots have explicit horizontal rows, icons render locally, loading reuses one decoded inline back after a complete one-and-a-half-second cycle',async()=>{
+  await test('slots have explicit horizontal rows, icons render locally, loading reuses one decoded inline back after a complete calm cycle',async()=>{
     const context=await browser.newContext({viewport:{width:402,height:690},isMobile:true,hasTouch:true});
     await context.addInitScript(()=>{localStorage.setItem('lx-icon-notice-v2','1');localStorage.setItem('lx-guide-done','1');
       new MutationObserver(()=>{const el=document.getElementById('appLoading');if(el?.classList.contains('is-ready')&&window.orcaCycleStarted===undefined)window.orcaCycleStarted=performance.now();if(el?.hidden&&window.orcaLoadingHiddenAt===undefined)window.orcaLoadingHiddenAt=performance.now()}).observe(document,{subtree:true,attributes:true,attributeFilter:['hidden','class']});
     });
     const page=await context.newPage();await page.goto(url);await page.locator('#appLoading').waitFor({state:'hidden'});
-    const duration=await page.evaluate(()=>window.orcaLoadingHiddenAt-window.orcaCycleStarted);assert.ok(duration>=1490,JSON.stringify({duration}));
+    const duration=await page.evaluate(()=>window.orcaLoadingHiddenAt-window.orcaCycleStarted);assert.ok(duration>=2390,JSON.stringify({duration}));
     assert.equal(await page.locator('#spreadIcon use').getAttribute('href'),'#spread-3');
     assert.ok(await page.locator('#spreadIcon svg').evaluate(el=>el.getBBox().width>0));
     assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/icons.*\.svg/.test(r.name)).length),0);

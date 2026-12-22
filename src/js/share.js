@@ -187,7 +187,7 @@ function compose(cards,ts,question='',spread=''){
   g.fillText('鲸灵匣',M+148,footerCenter-17);
   g.fillStyle=SOFT;g.font='16px '+SERIF;
   g.fillText('让直觉，浮出水面',M+148,footerCenter+19);
-  drawShareQR(g,W-M-emblemSize,footerCenter-emblemSize/2);
+  drawShareQR(g,W-M-emblemSize,footerCenter-emblemSize/2,emblemSize);
   return cv;
 }
 

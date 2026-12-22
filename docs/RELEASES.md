@@ -18,6 +18,7 @@ shasum -a 256 -c SHA256SUMS
 
 | 发布日期与时区 | 源码 commit | index.html SHA-256 | manifest.json SHA-256 | 线上地址 | 发布包/Release | 验证结果 |
 |---|---|---|---|---|---|---|
+| 2026-12-22 23:16 CST | c5389c7561a25c906a38553db880050a73236360 | b7d2bbfd88c958345842f8c2bdce8fdb2173b82aa7a6392f2d5c4de8b7eb4ca6 | d01bb317ee8547a95fb8f53c0463afe5295a1f9f0e6698154a566ea7aa51132a | https://orca-tarot.app.workbuddy.host/?sharecode=KGGZNECAO2 | v0.18.0-c5389c7 | 入口字节一致、SOURCE_COMMIT 一致、缓存头 no-cache, must-revalidate、二维码指向新地址 |
 
 归档完整目录包、SHA256SUMS、manifest.json 和 SOURCE_COMMIT.txt；重要版本保存到 GitHub Release，不能只依赖会过期的 Actions 产物。域名保持原样；更换域名须另做历史迁移。
 
@@ -33,3 +34,28 @@ shasum -a 256 -c SHA256SUMS
 - 线上核验：`/` 与 `/js/app.js` 均为 `cache-control: must-revalidate, no-cache`；指纹字体为 `public, immutable, max-age=31536000`；带 If-Modified-Since 请求返回 304；入口 200 且 SHA 与本地构建一致
 - **已知局限**：已缓存旧副本的设备无法远程召回，`no-cache` 只对之后的请求生效；这类设备需等本地缓存自然过期或手动刷新，除非更换 URL。本次不做 URL 变更。
 - 说明：发布时远程 main CI 未完成，未宣称已通过。
+
+### v4 · 2026-12-22 23:16 CST · 新稳定地址
+
+- 线上地址：https://orca-tarot.app.workbuddy.host/?sharecode=KGGZNECAO2
+- appId：`wbapp_G3ebPOfJ49ZqcWQNPuDPxc`，绑定文件 `.wbapp_G3ebPOfJ49ZqcWQNPuDPxc.genie` 与 `.workbuddy/applications.yaml` 必须留在工作区，换会话或换机时一并保留，才能继续覆盖同一地址。
+- 源码 commit：`c5389c7561a25c906a38553db880050a73236360`（PR #18，四季牌阵、年轮牌阵及本次二维码更新；二维码改动待提交合入）
+- 入口 HTML SHA-256：`b7d2bbfd88c958345842f8c2bdce8fdb2173b82aa7a6392f2d5c4de8b7eb4ca6`
+- manifest.json SHA-256：`d01bb317ee8547a95fb8f53c0463afe5295a1f9f0e6698154a566ea7aa51132a`
+- 验证：线上入口与本地 `dist/index.html` 字节一致；`SOURCE_COMMIT.txt` 一致；`cache-control: no-cache, must-revalidate` 生效；线上 `js/share-qr.js` 注释与矩阵为新地址；本地 `tests/browser.cjs` 29 项全通过，main CI（chromium + webkit）通过。
+
+**发布机制变更（重要）**
+
+Workbuddy 数据面整包上传对 28–38 MB 的 `site-bundle.tar.gz` 有硬瓶颈：38.86 MB 触发 300 秒 `UND_ERR_HEADERS_TIMEOUT`，28.43 MB 在约 150 秒后返回 502。两次跨上海、南京区域且绕开本地代理，与本机网络无关。1.67 MB / 14 文件则稳定成功（7–33 秒）。
+
+改用轻量发布目录 `work/publish-lite/`（约 2 KB：`index.html` 占位、`serve.py`、`install.sh`）：
+
+1. 完整 `dist/` 打包为 `site-bundle.tar.gz`，作为 GitHub Release `v0.18.0-c5389c7` 的公开资源上传（沙箱从 GitHub CDN 下载 28.5 MB 约 3.5 秒）。
+2. `installCmd` 为 `bash install.sh`，在沙箱 `/workspace` 下载并解压该资源，覆盖占位页。
+3. `startCmd` 为 `sh -c 'python3 /workspace/serve.py "$PORT" --directory /workspace'`。必须经 `sh -c` 二次展开，否则工具以 `PORT=3000 <cmd>` 前缀启动时 `$PORT` 为空。
+4. 发布 `directory` 固定为 `/Users/peric/Documents/Projects/OrcaTarot/work/publish-lite`，会复用同一 appId 与沙箱，地址不变。
+
+以后更新此地址：构建 → `tar -czf /tmp/orcatarot-site-bundle.tar.gz .`（在 dist 内）→ `gh release upload v0.18.0-c5389c7 /tmp/orcatarot-site-bundle.tar.gz --clobber` → 重新发布 `work/publish-lite`。
+
+- 二维码：`src/js/share-qr.js` 已按新地址重生成（version 4 / 33×33、EC L、byte 模式，因为 sharecode 查询大小写敏感）；`src/js/share.js` 调用 `drawShareQR` 时传入 `emblemSize`，使二维码在 132×132 区域内自适应缩放。
+- 旧地址 `https://a17db079dfdd07afb.app.workbuddy.host` 未改动，其上的 `lx-history` 等 localStorage 记录不会自动迁移到新域名。
