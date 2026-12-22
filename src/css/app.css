@@ -191,6 +191,8 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
 #shareClose{background:#fcfcfa;color:#252834}
 #historyOv{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;background:var(--paper);padding:calc(18px + env(safe-area-inset-top)) max(24px,calc((100vw - 560px)/2)) 0}
 .hd-head{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:2.5px solid var(--ink);padding-bottom:16px}
+.hd-tools{display:flex;gap:8px;padding:12px 0 4px}
+.hd-tools .btn{flex:1;padding:8px 6px;font-size:var(--text-caption);min-height:42px}
 .sh-title{flex:1;font-size:var(--text-title);font-weight:400;margin:0;color:var(--ink)}
 .hd-share,.hd-del,.gd-close{width:44px;height:44px;flex:none;border:2px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:8px;display:inline-grid;place-items:center}
 .hd-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:calc(84px + env(safe-area-inset-bottom));scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -260,6 +262,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
 .rcard:not(.flipped) .image-retry{display:none}
 .danger,.hd-del{color:var(--madder);border-color:var(--madder)}
 .danger{background:var(--paper);font-size:var(--text-label);padding:7px 10px;flex:none}
+.hd-tools .btn.danger{flex:1;padding:8px 6px;font-size:var(--text-caption)}
 .history-open{overflow:hidden}
 .hd-list{min-height:0}
 .hd-item{contain:layout style}
@@ -302,6 +305,14 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
 .update-card .up-note{color:var(--ink-soft);font-size:var(--text-caption);text-align:left}
 .update-card .btn{margin-top:16px;width:100%}
 .update-card .gd-close{border:0;background:none}
+#importOv{position:fixed;inset:0;z-index:102;background:#101729aa;display:grid;place-items:center;padding:20px}
+.import-card{text-align:left;max-width:440px}
+.import-card .gd-close{position:absolute;top:10px;right:10px}
+.import-card h2{text-align:center}
+.import-text{width:100%;min-height:132px;max-height:40dvh;resize:vertical;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:10px;font:400 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.import-msg{font-size:var(--text-caption);color:var(--ink-soft);min-height:1.2em;margin:8px 0 0}
+.import-actions{display:flex;gap:8px}
+.import-actions .btn{flex:1;margin-top:12px;width:auto}
 
 /* Motion follows the same deceleration throughout the interface. */
 button{transition:background-color .25s var(--ease-out),color .25s var(--ease-out),border-color .25s var(--ease-out),translate .2s var(--ease-out)}
