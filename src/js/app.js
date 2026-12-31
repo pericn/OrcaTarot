@@ -957,6 +957,37 @@ function initUpdate(){
   try{if(localStorage.getItem(UKEY)!=='1')openUpdate();}catch{openUpdate();}
 }
 window.addEventListener('hashchange',()=>{if(location.hash==='#update'&&guideOv.hidden)openUpdate();});
+/* ---------- 新版本检测：iOS 主屏 App 回前台不重新加载页面，靠这里对比构建号提示刷新 ---------- */
+/* 服务端 HTML 是 no-cache，但 WebKit 恢复挂起页面时不发请求；manifest.json 带 no-store
+   拉回来对比 BUILD_COMMIT，不一致就出顶部提示条，点击 reload 拿最新版。 */
+const VER_CHECK_GAP=60000;
+let verCheckedAt=0,verBanner=null;
+function showNewVersion(){
+  if(verBanner)return;
+  verBanner=document.createElement('div');
+  verBanner.id='newVerBar';
+  verBanner.setAttribute('role','status');
+  verBanner.innerHTML='<span class="nv-text">鲸灵匣有新版本</span>'
+    +'<button type="button" class="nv-go" id="newVerGo">更新</button>';
+  document.body.appendChild(verBanner);
+  document.getElementById('newVerGo').onclick=()=>location.reload();
+}
+function checkNewVersion(force){
+  const commit=window.BUILD_COMMIT;
+  if(!commit||commit==='uncommitted')return;
+  const now=Date.now();
+  if(!force&&now-verCheckedAt<VER_CHECK_GAP)return;
+  verCheckedAt=now;
+  fetch('manifest.json',{cache:'no-store'})
+    .then(r=>r.ok?r.json():null)
+    .then(d=>{
+      if(d&&d.source_commit&&d.source_commit!==commit)showNewVersion();
+    })
+    .catch(()=>{});
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion();});
+window.addEventListener('pageshow',e=>{if(e.persisted)checkNewVersion(true);});
+checkNewVersion();
 /* 测试手势：连续点牌匾 3 次，随时预览引导 */
 (function(){
   let taps=0,timer=null;
