@@ -1,4 +1,5 @@
 import { IMG } from './images.js';
+import { YEAR_MODES, yearModeKey } from './deck.js';
 import { drawShareQR } from './share-qr.js';
 import { whenLoaded, getLoadedImage } from './card-images.js';
 
@@ -41,7 +42,7 @@ function drawCard(g,src,rev,x,y,w,h,bg,ink){
   g.closePath();g.stroke();
 }
 /* 生成分享卡：cards 为已翻开的牌（含隐藏牌 hid），ts 为抽卡时间戳（重新分享历史时传入） */
-function compose(cards,ts,question='',spread=''){
+function compose(cards,ts,question='',spread='',yearMode='clock'){
   const dark=document.documentElement.getAttribute('data-theme')==='dark';
   const PAPER=dark?'#19213d':'#fcfcfa', PAPER2=PAPER;
   const INK=dark?'#f4f3ed':'#252834', SOFT=dark?'#d1d7e6':'#505665';
@@ -127,17 +128,18 @@ function compose(cards,ts,question='',spread=''){
       }
     });
   }else if(isYear){
+    const spec=YEAR_MODES[yearModeKey(yearMode)];
     const cx=W/2, cy=y0+24+wheelR+wheelCH/2;
     g.save();g.strokeStyle=LINE;g.lineWidth=1;g.globalAlpha=.35;
     g.beginPath();g.arc(cx,cy,wheelR,0,Math.PI*2);g.stroke();g.restore();
     g.fillStyle=INK;g.font='24px '+SERIF;
     g.fillText('年轮牌阵',cx,cy);
     shown.forEach((c,i)=>{
-      const rad=(i*30-90)*Math.PI/180;
-      const x=cx+Math.cos(rad)*wheelR-wheelCW/2;
-      const y=cy+Math.sin(rad)*wheelR-wheelCH/2;
+      const pos=spec.coords[i];
+      const x=cx+pos.ux*wheelR-wheelCW/2;
+      const y=cy+pos.uy*wheelR-wheelCH/2;
       g.fillStyle=SOFT;g.font='14px '+SERIF;
-      g.fillText(c.position||(i+1)+'月',x+wheelCW/2,y-12);
+      g.fillText(c.position||spec.positions[i],x+wheelCW/2,y-12);
       drawCard(g,IMG[c.key]||IMG.BACK,!!c.rev&&!c.uprighted,x,y,wheelCW,wheelCH,CARDBG,INK);
     });
     const ty0=y0+wheelH;
@@ -148,7 +150,7 @@ function compose(cards,ts,question='',spread=''){
       const col=i<6?0:1, row=i%6;
       const bx=col===0?leftX:rightX, by=ty0+34+row*34;
       g.fillStyle=SOFT;g.font='16px '+SERIF;
-      g.fillText(c.position||(i+1)+'月',bx,by);
+      g.fillText(c.position||spec.positions[i],bx,by);
       const state=c.rev?(c.uprighted?' · 逆位（已旋正）':' · 逆位'):'';
       g.fillStyle=INK;g.font='16px '+SERIF;
       g.fillText(c.cn+state,bx+50,by,colW-52);
