@@ -123,8 +123,12 @@ def build(output):
     sprite = re.sub(r'<svg\b', '<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false"', sprite, count=1)
     back_data='data:image/webp;base64,'+base64.b64encode((output/images['BACK']).read_bytes()).decode('ascii')
     html = replace_assets((SRC / 'template.html').read_text().replace('<!-- ICON_SPRITE -->', sprite).replace('__CARD_BACK_DATA__',back_data))
-    write('index.html', html)
+    # Inline the build commit so the running page can compare itself against
+    # manifest.json on the server; a mismatch triggers the refresh banner.
     source_commit = os.environ.get('SOURCE_COMMIT', 'uncommitted')
+    html = html.replace('</head>', '<script>window.BUILD_COMMIT='
+                        + json.dumps(source_commit) + '</script></head>', 1)
+    write('index.html', html)
     write('SOURCE_COMMIT.txt', source_commit+'\n')
     # Keep a per-file manifest, so publishing verifies the complete site, not HTML alone.
     write('manifest.json', json.dumps({'source_commit':source_commit, 'files':written.copy()}, indent=2)+'\n')
