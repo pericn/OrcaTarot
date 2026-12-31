@@ -30,9 +30,16 @@ const SEASONS_SLOTS=[
   {key:'sword',position:'宝剑·风',short:'风',area:'tr',pool:'sword',hint:'宝剑·风'}
 ];
 const YEAR_POSITIONS=Array.from({length:12},(_,i)=>(i+1)+'月');
+const YEAR_HOUSE_POSITIONS=Array.from({length:12},(_,i)=>(i+1)+'宫');
+function circleCoords(angleFor){return Array.from({length:12},(_,i)=>{const rad=angleFor(i)*Math.PI/180;return {ux:Number(Math.cos(rad).toFixed(4)),uy:Number(Math.sin(rad).toFixed(4))};});}
+const YEAR_MODES={
+  clock:{positions:YEAR_POSITIONS,promptSub:'点按月位翻牌',coords:circleCoords(i=>(i+1)*30-90)},
+  houses:{positions:YEAR_HOUSE_POSITIONS,promptSub:'点按宫位翻牌',coords:circleCoords(i=>180-i*30)}
+};
+function yearModeKey(mode){return mode==='houses'?'houses':'clock';}
 function toDigit(n){while(n>9)n=dsum(n);return n;}
 const dsum=n=>String(n).split('').reduce((a,c)=>a+ +c,0);
 function toMajor(n){while(n>21)n=dsum(n);return DECK[n];}   // <=21 分界，超过则各位再相加
 
 
-export { DECK, MAJOR_NUM, BIRTHDAY_POSITIONS, SEASONS_SLOTS, YEAR_POSITIONS, dsum, toMajor, toDigit };
+export { DECK, MAJOR_NUM, BIRTHDAY_POSITIONS, SEASONS_SLOTS, YEAR_POSITIONS, YEAR_HOUSE_POSITIONS, YEAR_MODES, yearModeKey, dsum, toMajor, toDigit };

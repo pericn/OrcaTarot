@@ -361,6 +361,10 @@ async function run(browser, url, output) {
     await openQuestion(page);
     await page.locator('#questionInput').fill('测试问题');
     await audit('question dialog');
+    await page.locator('#questionCancel').click();
+    await page.locator('#spreadInd').click();
+    await page.locator('#yearHead').click();
+    await audit('year mode tabs');
     const loadingLink=await page.locator('#loadingRetry').evaluate(el=>getComputedStyle(el).fontFamily);
     assert.ok(loadingLink.includes('OrcaWoodblock'),'loading retry link: '+loadingLink);
     assert.equal(await page.evaluate(()=>document.fonts.check('16px OrcaWoodblock')),true);
@@ -1173,27 +1177,25 @@ async function run(browser, url, output) {
     await context.close();
   });
 
-  await test('year wheel uses 22 majors, 12-hour clock geometry, focus panel, list, reveal-all, no hidden/extra, history and clock share',async()=>{
-    const {page,context}=await reading({minor:true,rev:true,spread:'year'});
+  await test('year wheel uses 22 majors, clock and 12-house tabs, live switching, history and geometric shares',async()=>{
+    const {page,context}=await reading({minor:true,rev:true,spread:'3'});
     await page.evaluate(()=>{window.__origRandom=Math.random;Math.random=()=>.1;});
+    assert.equal(await page.locator('#yearModeTabs').isVisible(),false);
+    await page.locator('#spreadInd').click();
+    await page.locator('#yearHead').click();
+    assert.equal(await page.locator('#yearModeTabs').isVisible(),true);
+    assert.equal(await page.locator('#yearModeClock').getAttribute('aria-selected'),'true');
+    assert.equal(await page.locator('#yearModeHouses').getAttribute('aria-selected'),'false');
     assert.equal(await page.locator('.fcard').count(),22);
     assert.ok(await page.locator('.fcard').evaluateAll(els=>els.every(e=>/^M\d\d$/.test(e.dataset.key))));
     assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 0 / 12 · 1月'));
     await page.locator('#spreadInd').click();
     assert.equal(await page.locator('#tMinor').isDisabled(),true);
     await page.locator('#spreadClose').click();
-    if(output)await page.screenshot({path:path.join(output,'year-draw.png')});
 
-    const chosen=['M00','M01','M02','M03','M04','M05','M06','M07','M08','M09','M11','M10'];
-    await pick(page,chosen);
-    await page.locator('#rvRow').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
-    assert.equal(await page.locator('#rvRow .rcard').count(),12);
-    assert.deepEqual(await page.locator('#rvRow .rposition').allTextContents(),Array.from({length:12},(_,i)=>(i+1)+'月'));
-
-    for(const [width,height] of [[320,568],[390,844],[430,932],[844,390],[1440,900]]){
-      await page.setViewportSize({width,height});await page.waitForTimeout(80);
-      const geo=await page.evaluate(()=>{
-        const boxes=[...document.querySelectorAll('#rvRow .rcard')].map((el,i)=>{
+    const checkWheel=async(selector,mode)=>{
+      const geo=await page.evaluate(sel=>{
+        const boxes=[...document.querySelectorAll(sel)].map((el,i)=>{
           const r=el.getBoundingClientRect();
           return {i,l:r.left,r:r.right,t:r.top,b:r.bottom,cx:(r.left+r.right)/2,cy:(r.top+r.bottom)/2};
         });
@@ -1203,16 +1205,86 @@ async function run(browser, url, output) {
           if(a.l<b.r-0.5&&a.r>b.l+0.5&&a.t<b.b-0.5&&a.b>b.t+0.5)overlap=[i,j,a,b];
         }
         return {boxes,overlap,overflow:document.documentElement.scrollWidth>innerWidth};
-      });
-      assert.equal(geo.overflow,false,'year overflow at '+width+'x'+height);
-      assert.equal(geo.overlap,null,'year overlap at '+width+'x'+height+': '+JSON.stringify(geo.overlap));
+      },selector);
+      assert.equal(geo.overflow,false,'year overflow ('+mode+')');
+      assert.equal(geo.overlap,null,'year overlap ('+mode+'): '+JSON.stringify(geo.overlap));
       const b=geo.boxes;
-      assert.ok(b.every((x,i)=>i===0||b[0].cy<x.cy),'1月 must be topmost at '+width+'x'+height);
-      assert.ok(b.every((x,i)=>i===6||b[6].cy>x.cy),'7月 must be bottommost at '+width+'x'+height);
-      assert.ok(b.every((x,i)=>i===3||b[3].cx>x.cx),'4月 must be rightmost at '+width+'x'+height);
-      assert.ok(b.every((x,i)=>i===9||b[9].cx<x.cx),'10月 must be leftmost at '+width+'x'+height);
-      assert.ok(Math.abs(b[0].cx-b[6].cx)<2,'1月 & 7月 vertically aligned');
-      assert.ok(Math.abs(b[3].cy-b[9].cy)<2,'4月 & 10月 horizontally aligned');
+      if(mode==='clock'){
+        assert.ok(b.every((x,i)=>i===11||b[11].cy<x.cy),'12月 must be topmost');
+        assert.ok(b.every((x,i)=>i===5||b[5].cy>x.cy),'6月 must be bottommost');
+        assert.ok(b.every((x,i)=>i===2||b[2].cx>x.cx),'3月 must be rightmost');
+        assert.ok(b.every((x,i)=>i===8||b[8].cx<x.cx),'9月 must be leftmost');
+        assert.ok(Math.abs(b[11].cx-b[5].cx)<2,'12月 & 6月 vertically aligned');
+        assert.ok(Math.abs(b[2].cy-b[8].cy)<2,'3月 & 9月 horizontally aligned');
+        assert.ok(b[0].cx>b[11].cx&&b[0].cx<b[1].cx&&b[0].cy>b[11].cy&&b[0].cy<b[1].cy,'1月 must sit at 1 o-clock');
+      }else{
+        assert.ok(b.every((x,i)=>i===0||b[0].cx<x.cx),'1宫 must be leftmost (9 o-clock)');
+        assert.ok(b.every((x,i)=>i===3||b[3].cy>x.cy),'4宫 must be bottommost (6 o-clock)');
+        assert.ok(b.every((x,i)=>i===6||b[6].cx>x.cx),'7宫 must be rightmost (3 o-clock)');
+        assert.ok(b.every((x,i)=>i===9||b[9].cy<x.cy),'10宫 must be topmost (12 o-clock)');
+        assert.ok(Math.abs(b[9].cx-b[3].cx)<2,'10宫 & 4宫 vertically aligned');
+        assert.ok(Math.abs(b[0].cy-b[6].cy)<2,'1宫 & 7宫 horizontally aligned');
+        assert.ok(b[1].cy>b[0].cy&&b[1].cx>b[0].cx,'2宫 must sit below & right of 1宫 (8 o-clock)');
+        assert.ok(b[11].cy<b[0].cy&&b[11].cx>b[0].cx,'12宫 must sit above & right of 1宫 (10 o-clock)');
+      }
+    };
+    const checkShareWheel=(drawn,labels,mode)=>{
+      const byLabel={};
+      for(const d of drawn){
+        if(!labels.includes(d.text))continue;
+        if(!byLabel[d.text]||d.y<byLabel[d.text].y)byLabel[d.text]=d;
+      }
+      for(const l of labels)assert.ok(byLabel[l],'share missing '+l);
+      const pts=labels.map(l=>byLabel[l]);
+      if(mode==='clock'){
+        assert.ok(pts.every((p,i)=>i===11||pts[11].y<p.y),'share 12月 must be topmost');
+        assert.ok(pts.every((p,i)=>i===5||pts[5].y>p.y),'share 6月 must be bottommost');
+        assert.ok(pts.every((p,i)=>i===2||pts[2].x>p.x),'share 3月 must be rightmost');
+        assert.ok(pts.every((p,i)=>i===8||pts[8].x<p.x),'share 9月 must be leftmost');
+        assert.ok(pts[0].x>pts[11].x&&pts[0].x<pts[1].x&&pts[0].y>pts[11].y&&pts[0].y<pts[1].y,'share 1月 must sit at 1 o-clock');
+      }else{
+        assert.ok(pts.every((p,i)=>i===0||pts[0].x<p.x),'share 1宫 must be leftmost');
+        assert.ok(pts.every((p,i)=>i===3||pts[3].y>p.y),'share 4宫 must be bottommost');
+        assert.ok(pts.every((p,i)=>i===6||pts[6].x>p.x),'share 7宫 must be rightmost');
+        assert.ok(pts.every((p,i)=>i===9||pts[9].y<p.y),'share 10宫 must be topmost');
+        assert.ok(pts[1].y>pts[0].y&&pts[1].x>pts[0].x,'share 2宫 below & right of 1宫');
+        assert.ok(pts[11].y<pts[0].y&&pts[11].x>pts[0].x,'share 12宫 above & right of 1宫');
+      }
+    };
+    const monthLabels=Array.from({length:12},(_,i)=>(i+1)+'月');
+    const houseLabels=Array.from({length:12},(_,i)=>(i+1)+'宫');
+
+    // Keyboard switching on draw screen: ArrowRight -> 十二宫位, ArrowLeft -> 时钟.
+    await page.locator('#yearModeClock').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'yearModeHouses');
+    assert.equal(await page.locator('#yearModeHouses').getAttribute('aria-selected'),'true');
+    assert.equal(await page.locator('#yearModeClock').getAttribute('aria-selected'),'false');
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('lx-prefs')).yearMode),'houses');
+    assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 0 / 12 · 1宫'));
+    assert.equal((await page.locator('.year-slot-center').innerText()).trim(),'1宫');
+    await checkWheel('#slots .slot','houses');
+
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'yearModeClock');
+    assert.equal(await page.locator('#yearModeClock').getAttribute('aria-selected'),'true');
+    assert.equal(await page.locator('#yearModeHouses').getAttribute('aria-selected'),'false');
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('lx-prefs')).yearMode),'clock');
+    assert.ok((await page.locator('#fanPrompt').innerText()).includes('已选 0 / 12 · 1月'));
+    assert.equal((await page.locator('.year-slot-center').innerText()).trim(),'1月');
+    await checkWheel('#slots .slot','clock');
+    if(output)await page.screenshot({path:path.join(output,'year-draw.png')});
+
+    const chosen=['M00','M01','M02','M03','M04','M05','M06','M07','M08','M09','M11','M10'];
+    await pick(page,chosen);
+    await page.locator('#rvRow').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
+    assert.equal(await page.locator('#yearModeTabs').isVisible(),true);
+    assert.equal(await page.locator('#rvRow .rcard').count(),12);
+    assert.deepEqual(await page.locator('#rvRow .rposition').allTextContents(),monthLabels);
+
+    for(const [width,height] of [[320,568],[390,844],[430,932],[844,390],[1440,900]]){
+      await page.setViewportSize({width,height});await page.waitForTimeout(80);
+      await checkWheel('#rvRow .rcard','clock');
     }
     await page.setViewportSize({width:390,height:844});await page.waitForTimeout(80);
 
@@ -1241,25 +1313,62 @@ async function run(browser, url, output) {
     assert.equal(await page.locator('.wheel-action').count(),0);
     assert.equal(await page.locator('#shareBtn').isVisible(),true);
 
-    const rec=(await history(page))[0];
-    assert.equal(rec.spread,'year');
-    assert.equal(rec.cards.length,12);
-    assert.deepEqual(rec.cards.map(c=>c.position),Array.from({length:12},(_,i)=>(i+1)+'月'));
-    assert.equal(rec.cards[0].rev,true);assert.equal(rec.cards[0].uprighted,true);
+    const clockRec=(await history(page))[0];
+    assert.equal(clockRec.spread,'year');
+    assert.equal(clockRec.yearMode,'clock');
+    assert.equal(clockRec.cards.length,12);
+    assert.deepEqual(clockRec.cards.map(c=>c.position),monthLabels);
+    assert.equal(clockRec.cards[0].rev,true);assert.equal(clockRec.cards[0].uprighted,true);
     if(output)await page.screenshot({path:path.join(output,'year-reveal.png'),fullPage:true});
     await page.locator('#themeBtn').click();
     if(output)await page.screenshot({path:path.join(output,'year-reveal-dark.png'),fullPage:true});
     await page.locator('#themeBtn').click();
 
-    await page.evaluate(()=>{if(window.__origRandom)Math.random=window.__origRandom;window.drawn=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){window.drawn.push(t);return f.call(this,t,...a)}});
+    await page.evaluate(()=>{if(window.__origRandom)Math.random=window.__origRandom;window.drawn=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,x,y,...a){window.drawn.push({text:t,x,y});return f.call(this,t,x,y,...a)}});
     await page.locator('#shareBtn').click();await page.locator('#shareOv').waitFor({state:'visible'});
     const drawn=await page.evaluate(()=>window.drawn);
-    assert.ok(drawn.includes('年轮牌阵'));
-    assert.equal(drawn.includes(new Date().getFullYear()+' 年'),false);
-    for(let i=1;i<=12;i++)assert.ok(drawn.includes(i+'月'),'year share missing '+i+'月');
+    assert.ok(drawn.some(d=>d.text==='年轮牌阵'));
+    assert.equal(drawn.some(d=>d.text===new Date().getFullYear()+' 年'),false);
+    checkShareWheel(drawn,monthLabels,'clock');
     if(output)fs.writeFileSync(path.join(output,'year-share.png'),Buffer.from((await page.locator('#shareImg').getAttribute('src')).split(',')[1],'base64'));
     await page.locator('#shareClose').click();
 
+    // Live switch to 十二宫位 right on #reveal preserves flips/uprighting and updates history in place.
+    await page.locator('#yearModeHouses').click();
+    assert.equal(await page.locator('#rvRow .rcard.flipped').count(),12);
+    assert.equal(await page.locator('#rvRow .rcard[data-i="0"]').evaluate(el=>el.classList.contains('uprighted')),true);
+    assert.deepEqual(await page.locator('#rvRow .rposition').allTextContents(),houseLabels);
+    assert.equal(await page.locator('#yearFocus .yf-pos').innerText(),'1宫');
+    assert.ok((await page.locator('#yearFocus .yf-rev').innerText()).includes('逆位（已旋正）'));
+    assert.deepEqual(await page.locator('#yearList .yl-pos').allTextContents(),houseLabels);
+    assert.ok((await page.locator('#yearList .yl-item').first().innerText()).includes('逆位（已旋正）'));
+    const allRecs=await history(page);
+    assert.equal(allRecs.length,1);
+    const housesRec=allRecs[0];
+    assert.equal(housesRec.id,clockRec.id);
+    assert.equal(housesRec.ts,clockRec.ts);
+    assert.equal(housesRec.yearMode,'houses');
+    assert.deepEqual(housesRec.cards.map(c=>c.position),houseLabels);
+
+    for(const [width,height] of [[320,568],[390,844],[430,932],[844,390],[1440,900]]){
+      await page.setViewportSize({width,height});await page.waitForTimeout(80);
+      await checkWheel('#rvRow .rcard','houses');
+    }
+    await page.setViewportSize({width:390,height:844});await page.waitForTimeout(80);
+    if(output)await page.screenshot({path:path.join(output,'year-houses-reveal.png'),fullPage:true});
+
+    await page.evaluate(()=>window.drawn=[]);
+    await page.locator('#shareBtn').click();await page.locator('#shareOv').waitFor({state:'visible'});
+    const housesDrawn=await page.evaluate(()=>window.drawn);
+    assert.ok(housesDrawn.some(d=>d.text==='年轮牌阵'));
+    assert.equal(housesDrawn.some(d=>d.text===new Date().getFullYear()+' 年'),false);
+    checkShareWheel(housesDrawn,houseLabels,'houses');
+    if(output)fs.writeFileSync(path.join(output,'year-houses-share.png'),Buffer.from((await page.locator('#shareImg').getAttribute('src')).split(',')[1],'base64'));
+    await page.locator('#shareClose').click();
+
+    // History re-share isolation: switch fresh draw back to 时钟, re-share saved 十二宫位 record.
+    await page.locator('#reShuffle').click();
+    await page.locator('#yearModeClock').click();
     await page.locator('#historyBtn').click();
     assert.equal((await page.locator('.hd-spread').first().innerText()).trim(),'年轮牌阵');
     assert.equal(await page.locator('.hd-item:first-child .hd-reading-card').count(),12);
@@ -1267,9 +1376,22 @@ async function run(browser, url, output) {
     await page.evaluate(()=>window.drawn=[]);
     await page.locator('.hd-share').first().click();await page.locator('#shareOv').waitFor({state:'visible'});
     const redrawn=await page.evaluate(()=>window.drawn);
-    assert.ok(redrawn.includes('年轮牌阵'));
-    assert.equal(redrawn.includes(new Date().getFullYear()+' 年'),false);
-    for(let i=1;i<=12;i++)assert.ok(redrawn.includes(i+'月'),'year reshare missing '+i+'月');
+    assert.ok(redrawn.some(d=>d.text==='年轮牌阵'));
+    assert.equal(redrawn.some(d=>d.text===new Date().getFullYear()+' 年'),false);
+    checkShareWheel(redrawn,houseLabels,'houses');
+    await page.locator('#shareClose').click();
+
+    // Legacy year record without yearMode or positions falls back cleanly to 时钟 mode (1月..12月).
+    const legacyYear={id:'legacy-year',ts:clockRec.ts,spread:'year',cards:clockRec.cards.map(({position,...c})=>c)};
+    await page.evaluate(r=>localStorage.setItem('lx-history',JSON.stringify([r])),legacyYear);
+    await page.locator('#drawBtn').click();
+    await page.locator('#yearModeHouses').click();
+    await page.locator('#historyBtn').click();
+    await page.waitForFunction(()=>[...document.querySelectorAll('.hd-item:first-child .hd-thumb img')].every(img=>!img.hidden&&img.complete&&img.naturalWidth>0));
+    await page.evaluate(()=>window.drawn=[]);
+    await page.locator('.hd-share').first().click();await page.locator('#shareOv').waitFor({state:'visible'});
+    const legacyDrawn=await page.evaluate(()=>window.drawn);
+    checkShareWheel(legacyDrawn,monthLabels,'clock');
     await page.locator('#shareClose').click();
     await context.close();
   });
