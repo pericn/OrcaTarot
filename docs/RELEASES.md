@@ -21,6 +21,7 @@ shasum -a 256 -c SHA256SUMS
 | 2026-12-22 23:20 CST | b3481b6567e1116496547152c659de64317632c8 | b7d2bbfd88c958345842f8c2bdce8fdb2173b82aa7a6392f2d5c4de8b7eb4ca6 | 3b2fd0e80e587688cd90e511d463e52059110ee8ddd6dfaea725233fe34a832d | https://orca-tarot.app.workbuddy.host/?sharecode=KGGZNECAO2 | v0.18.0-c5389c7 | 入口字节一致、SOURCE_COMMIT 一致、缓存头 no-cache, must-revalidate、二维码指向新地址 |
 | 2026-12-22 23:40 CST | 89cc0d3d18ee327cde5713128b9e480a3e7fb020 | 64cf9226ce0e8d037d455765b06d81de95895e34d8d396b1b206b97058b35295 | dd43585e69a60daad3f0b9b19e257fc17c63eae4ceadf3303428f9c3124535e7 | https://orca-tarot.app.workbuddy.host/?sharecode=KGGZNECAO2 | v0.18.0-c5389c7 | 新增历史导出/导入；入口与 SOURCE_COMMIT 一致；浏览器验收 30 项全通过 |
 | 2026-12-23 01:02 CST | a3833bf37116a3cb8cb2bf265d47f886a41d8ca2 | c54ce1df8d9909887377d707ee33cccfac245a275d36a33dc0037c363c34d543 | 0aedb69be73a3fa9da277a2ab5a7c5d2d44f150737224a5aa3966af0f76d0d98 | https://orca-tarot.app.workbuddy.host/?sharecode=KGGZNECAO2 | v0.18.0-c5389c7 | 统一 web font、拉开排阵间距、根路径虎鲸图标；入口/manifest/SOURCE_COMMIT 一致，缓存头 no-cache, must-revalidate，线上无旧太阳资源；浏览器验收 45 项与 CI 两项全通过 |
+| 2027-01-01 11:39 CST | 80bccce478b661ae3ed609152647dde021cd8227 | 4b68312541c74b410bb1ed31d81e03add2fdcb5c02ef9bba0c70d0579795a12b | c31142805ae259fb22ba3474f0054e0e69ecaf82ec1fdb169b261a892a8bab58 | https://orca-tarot.app.workbuddy.host/?sharecode=KGGZNECAO2 | v0.18.0-c5389c7 | PR #23 年轮牌阵时钟/十二宫位切换 + 挂起 PWA 新版本提示条；干净构建 dist、install.sh 解压前清理沙箱旧资源，旧太阳图标 URL 已 404；入口/manifest/BUILD_COMMIT 一致，浏览器验收 45 项全通过 |
 
 归档完整目录包、SHA256SUMS、manifest.json 和 SOURCE_COMMIT.txt；重要版本保存到 GitHub Release，不能只依赖会过期的 Actions 产物。域名保持原样；更换域名须另做历史迁移。
 
@@ -53,7 +54,7 @@ Workbuddy 数据面整包上传对 28–38 MB 的 `site-bundle.tar.gz` 有硬瓶
 改用轻量发布目录 `work/publish-lite/`（约 2 KB：`index.html` 占位、`serve.py`、`install.sh`）：
 
 1. 完整 `dist/` 打包为 `site-bundle.tar.gz`，作为 GitHub Release `v0.18.0-c5389c7` 的公开资源上传（沙箱从 GitHub CDN 下载 28.5 MB 约 3.5 秒）。
-2. `installCmd` 为 `bash install.sh`，在沙箱 `/workspace` 下载并解压该资源，覆盖占位页。
+2. `installCmd` 为 `bash install.sh`，在沙箱 `/workspace` 下载并解压该资源，覆盖占位页。解压前先清空 `/workspace` 中除 `install.sh`、`serve.py` 外的旧文件（在整包已下载到内存后才清），避免复用沙箱累积旧指纹资产与已下线的资源。
 3. `startCmd` 为 `sh -c 'python3 /workspace/serve.py "$PORT" --directory /workspace'`。必须经 `sh -c` 二次展开，否则工具以 `PORT=3000 <cmd>` 前缀启动时 `$PORT` 为空。
 4. 发布 `directory` 固定为 `/Users/peric/Documents/Projects/OrcaTarot/work/publish-lite`，会复用同一 appId 与沙箱，地址不变。
 
